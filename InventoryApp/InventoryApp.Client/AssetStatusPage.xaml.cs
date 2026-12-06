@@ -18,6 +18,7 @@ public partial class AssetStatusPage : ContentPage
     private readonly ApiService _api;
     private readonly int _assetId;
     private readonly ObservableCollection<AssetStatusHistoryEntry> _history = new();
+    private readonly ObservableCollection<AssetChangeLogEntry> _changeLog = new();
     private List<ResponsiblePersonItem> _responsiblePersons = new();
     private string? _currentResponsibleName;
 
@@ -43,6 +44,7 @@ public partial class AssetStatusPage : ContentPage
             : $"Jelenlegi felelős: {responsiblePersonName}";
 
         HistoryList.ItemsSource = _history;
+        ChangeLogList.ItemsSource = _changeLog;
     }
 
     protected override async void OnAppearing()
@@ -50,6 +52,23 @@ public partial class AssetStatusPage : ContentPage
         base.OnAppearing();
         await LoadHistoryAsync();
         await LoadResponsiblePersonsAsync();
+        await LoadChangeLogAsync();
+    }
+
+    private async Task LoadChangeLogAsync()
+    {
+        try
+        {
+            var log = await _api.GetAssetChangeLogAsync(_assetId);
+            _changeLog.Clear();
+            foreach (var entry in log)
+                _changeLog.Add(entry);
+        }
+        catch (Exception ex)
+        {
+            ErrorLabel.Text = $"Nem sikerült betölteni a módosítási naplót: {ex.Message}";
+            ErrorLabel.IsVisible = true;
+        }
     }
 
     private async Task LoadHistoryAsync()

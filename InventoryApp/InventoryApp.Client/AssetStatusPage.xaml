@@ -73,6 +73,25 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
 
+            <Label Text="Módosítási napló" FontSize="16" FontFamily="OpenSansSemibold" />
+
+            <CollectionView x:Name="ChangeLogList">
+                <CollectionView.EmptyView>
+                    <Label Text="Még nincs rögzített módosítás." Style="{StaticResource Muted}" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:AssetChangeLogEntry">
+                        <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 10" Padding="12" Margin="0,0,0,8">
+                            <VerticalStackLayout Spacing="2">
+                                <Label FontFamily="OpenSansSemibold" Text="{Binding ChangeText}" />
+                                <Label Style="{StaticResource Muted}" Text="{Binding ChangedAtText}" />
+                                <Label Style="{StaticResource Muted}" Text="{Binding ChangedByText, StringFormat='Módosította: {0}'}" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
             <Button Text="Bezárás" Clicked="OnCloseClicked"
                     BackgroundColor="Transparent"
                     BorderWidth="1"

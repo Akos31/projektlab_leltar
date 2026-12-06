@@ -319,7 +319,7 @@ public class ApiService
         return await ReadResultAsync(resp);
     }
 
-    // --- Eszköztípusok 
+    // --- Eszköztípusok
     public async Task<List<AssetTypeItem>> GetAssetTypesAsync()
         => await _http.GetFromJsonAsync<List<AssetTypeItem>>("api/assettypes") ?? new();
 
@@ -328,4 +328,32 @@ public class ApiService
         using var resp = await _http.PostAsJsonAsync("api/assettypes", new { name });
         return await ReadResultAsync(resp);
     }
+
+    // --- Eszköz felvétele / szerkesztése (admin) ---
+
+    // GET api/assets/{id} (szerkesztéshez a teljes adatlap)
+    public async Task<AssetDetail?> GetAssetDetailAsync(int id)
+        => await _http.GetFromJsonAsync<AssetDetail>($"api/assets/{id}");
+
+    // POST api/assets
+    public async Task<(AssetDetail? Result, string? Error)> CreateAssetAsync(AssetUpsertPayload payload)
+    {
+        using var resp = await _http.PostAsJsonAsync("api/assets", payload);
+        if (!resp.IsSuccessStatusCode)
+            return (null, await ReadErrorAsync(resp) ?? $"Szerverhiba ({(int)resp.StatusCode})");
+        return (await resp.Content.ReadFromJsonAsync<AssetDetail>(), null);
+    }
+
+    // PUT api/assets/{id}
+    public async Task<(AssetDetail? Result, string? Error)> UpdateAssetAsync(int id, AssetUpsertPayload payload)
+    {
+        using var resp = await _http.PutAsJsonAsync($"api/assets/{id}", payload);
+        if (!resp.IsSuccessStatusCode)
+            return (null, await ReadErrorAsync(resp) ?? $"Szerverhiba ({(int)resp.StatusCode})");
+        return (await resp.Content.ReadFromJsonAsync<AssetDetail>(), null);
+    }
+
+    // GET api/assets/{id}/change-log
+    public async Task<List<AssetChangeLogEntry>> GetAssetChangeLogAsync(int assetId)
+        => await _http.GetFromJsonAsync<List<AssetChangeLogEntry>>($"api/assets/{assetId}/change-log") ?? new();
 }

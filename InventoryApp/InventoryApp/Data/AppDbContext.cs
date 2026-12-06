@@ -18,6 +18,7 @@ namespace InventoryApp.Data
         public DbSet<ResponsiblePerson> ResponsiblePersons => Set<ResponsiblePerson>();
         public DbSet<User> Users => Set<User>();
         public DbSet<AssetStatusHistory> AssetStatusHistories => Set<AssetStatusHistory>();
+        public DbSet<AssetChangeLog> AssetChangeLogs => Set<AssetChangeLog>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
