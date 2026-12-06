@@ -309,7 +309,20 @@ public class ApiService
             return (null, await ReadErrorAsync(resp) ?? $"Szerverhiba ({(int)resp.StatusCode})");
         return (await resp.Content.ReadFromJsonAsync<CompareResult>(), null);
     }
-    // --- Felelős személyek 
+    public async Task<(PeriodResult? Result, string? Error)> GetPeriodResultAsync(
+        int periodId, string? category, string? search, int skip, int take)
+    {
+        var url = $"api/reports/period-result?periodId={periodId}&skip={skip}&take={take}";
+        if (!string.IsNullOrWhiteSpace(category)) url += $"&category={Uri.EscapeDataString(category)}";
+        if (!string.IsNullOrWhiteSpace(search)) url += $"&search={Uri.EscapeDataString(search)}";
+
+        using var resp = await _http.GetAsync(url);
+        if (!resp.IsSuccessStatusCode)
+            return (null, await ReadErrorAsync(resp) ?? $"Szerverhiba ({(int)resp.StatusCode})");
+        return (await resp.Content.ReadFromJsonAsync<PeriodResult>(), null);
+    }
+
+    // --- Felelős személyek
     public async Task<List<ResponsiblePersonItem>> GetResponsiblePersonsAsync()
         => await _http.GetFromJsonAsync<List<ResponsiblePersonItem>>("api/responsiblepersons") ?? new();
 

@@ -19,6 +19,8 @@
         ContentTemplate="{DataTemplate local:ScansPage}" Route="ScansPage" />
         <ShellContent x:Name="AssetsTab" Title="Eszközök"
         ContentTemplate="{DataTemplate local:AssetsPage}" Route="AssetsPage" />
+        <ShellContent x:Name="ResultTab" Title="Eredmény"
+        ContentTemplate="{DataTemplate local:ResultPage}" Route="ResultPage" />
         <ShellContent x:Name="CompareTab" Title="Összehasonlítás"
         ContentTemplate="{DataTemplate local:ComparePage}" Route="ComparePage" />
         <ShellContent x:Name="ZonesTab" Title="Körzetek"

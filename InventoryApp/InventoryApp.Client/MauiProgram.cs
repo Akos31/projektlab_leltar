@@ -37,6 +37,7 @@ public static class MauiProgram
         builder.Services.AddTransient<AssetTypesPage>();
         builder.Services.AddTransient<UsersPage>();
         builder.Services.AddTransient<ComparePage>();
+        builder.Services.AddTransient<ResultPage>();
         builder.Services.AddTransient<ProfilePage>();
 
 #if WINDOWS

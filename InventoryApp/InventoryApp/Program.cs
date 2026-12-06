@@ -45,6 +45,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
                        ?? throw new InvalidOperationException("Hiányzik a connection string.")));
 
 builder.Services.AddScoped<ExcelImportService>();
+builder.Services.AddScoped<PeriodResultService>();
 
 // --- JWT hitelesítés ---
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
