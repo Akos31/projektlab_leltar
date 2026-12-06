@@ -20,6 +20,8 @@ public partial class AssetTypesPage : ContentPage
 
     private async Task LoadAsync()
     {
+        LoadingIndicator.IsRunning = true;
+        LoadingIndicator.IsVisible = true;
         try
         {
             var types = await _api.GetAssetTypesAsync();
@@ -29,6 +31,11 @@ public partial class AssetTypesPage : ContentPage
         catch (Exception ex)
         {
             ShowMessage($"A szerver nem érhető el: {ex.Message}", error: true);
+        }
+        finally
+        {
+            LoadingIndicator.IsRunning = false;
+            LoadingIndicator.IsVisible = false;
         }
     }
 

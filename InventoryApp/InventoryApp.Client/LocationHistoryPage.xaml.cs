@@ -28,6 +28,8 @@ public partial class LocationHistoryPage : ContentPage
 
     private async Task LoadAsync()
     {
+        LoadingIndicator.IsRunning = true;
+        LoadingIndicator.IsVisible = true;
         try
         {
             var periods = await _api.GetLocationHistoryAsync(_assetId);
@@ -39,6 +41,11 @@ public partial class LocationHistoryPage : ContentPage
         {
             ErrorLabel.Text = $"Nem sikerült betölteni a helytörténetet: {ex.Message}";
             ErrorLabel.IsVisible = true;
+        }
+        finally
+        {
+            LoadingIndicator.IsRunning = false;
+            LoadingIndicator.IsVisible = false;
         }
     }
 

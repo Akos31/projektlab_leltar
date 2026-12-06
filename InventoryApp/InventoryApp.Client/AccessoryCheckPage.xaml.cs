@@ -30,6 +30,8 @@ public partial class AccessoryCheckPage : ContentPage
 
     private async Task LoadAsync()
     {
+        LoadingIndicator.IsRunning = true;
+        LoadingIndicator.IsVisible = true;
         try
         {
             var items = await _api.GetAccessoriesAsync(_assetId, _periodId);
@@ -41,6 +43,11 @@ public partial class AccessoryCheckPage : ContentPage
         {
             ErrorLabel.Text = $"Nem sikerült betölteni: {ex.Message}";
             ErrorLabel.IsVisible = true;
+        }
+        finally
+        {
+            LoadingIndicator.IsRunning = false;
+            LoadingIndicator.IsVisible = false;
         }
     }
 

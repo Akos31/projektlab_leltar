@@ -4,27 +4,13 @@
              x:Class="InventoryApp.Client.ComparePage"
              Title="Összehasonlítás">
 
-    <ContentPage.Resources>
-        <Style x:Key="Card" TargetType="Border">
-            <Setter Property="StrokeThickness" Value="1" />
-            <Setter Property="Stroke" Value="LightGray" />
-            <Setter Property="Padding" Value="12" />
-            <Setter Property="StrokeShape" Value="RoundRectangle 8" />
-        </Style>
-        <Style x:Key="Caption" TargetType="Label">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontAttributes" Value="Bold" />
-            <Setter Property="TextColor" Value="Gray" />
-        </Style>
-    </ContentPage.Resources>
-
     <Grid RowDefinitions="Auto,Auto,Auto,*" Padding="16" RowSpacing="10"
           MaximumWidthRequest="1000" HorizontalOptions="Fill">
 
         <!-- Választás -->
-        <Border Grid.Row="0" Style="{StaticResource Card}">
+        <Border Grid.Row="0" Style="{StaticResource Card}" StrokeShape="RoundRectangle 12" Padding="16">
             <VerticalStackLayout Spacing="8">
-                <Label Text="Lezárt leltárak összehasonlítása" FontAttributes="Bold" />
+                <Label Text="Lezárt leltárak összehasonlítása" FontFamily="OpenSansSemibold" />
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
                     <Picker x:Name="ZonePicker" Title="Körzet" SelectedIndexChanged="OnZoneChanged" />
                     <Picker x:Name="PeriodAPicker" Grid.Column="1" Title="Korábbi leltár" />
@@ -34,25 +20,25 @@
                     <Button x:Name="CompareButton" Text="Összehasonlítás" Clicked="OnCompare" />
                     <ActivityIndicator x:Name="Busy" IsRunning="False" IsVisible="False" VerticalOptions="Center" />
                 </HorizontalStackLayout>
-                <Label x:Name="MessageLabel" TextColor="Gray" />
+                <Label x:Name="MessageLabel" Style="{StaticResource Muted}" />
             </VerticalStackLayout>
         </Border>
 
         <!-- A két időszak összesítője -->
         <Grid x:Name="PeriodsRow" Grid.Row="1" ColumnDefinitions="*,Auto,*" ColumnSpacing="8" IsVisible="False">
-            <Border Style="{StaticResource Card}">
+            <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 12" Padding="12">
                 <VerticalStackLayout Spacing="2">
                     <Label Text="KORÁBBI" Style="{StaticResource Caption}" />
-                    <Label x:Name="PeriodARange" FontAttributes="Bold" />
-                    <Label x:Name="PeriodADetail" FontSize="12" TextColor="Gray" />
+                    <Label x:Name="PeriodARange" FontFamily="OpenSansSemibold" />
+                    <Label x:Name="PeriodADetail" Style="{StaticResource Muted}" />
                 </VerticalStackLayout>
             </Border>
             <Label Grid.Column="1" Text="→" FontSize="22" VerticalOptions="Center" />
-            <Border Grid.Column="2" Style="{StaticResource Card}">
+            <Border Grid.Column="2" Style="{StaticResource Card}" StrokeShape="RoundRectangle 12" Padding="12">
                 <VerticalStackLayout Spacing="2">
                     <Label Text="KÉSŐBBI" Style="{StaticResource Caption}" />
-                    <Label x:Name="PeriodBRange" FontAttributes="Bold" />
-                    <Label x:Name="PeriodBDetail" FontSize="12" TextColor="Gray" />
+                    <Label x:Name="PeriodBRange" FontFamily="OpenSansSemibold" />
+                    <Label x:Name="PeriodBDetail" Style="{StaticResource Muted}" />
                 </VerticalStackLayout>
             </Border>
         </Grid>
@@ -80,7 +66,7 @@
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                 <Entry x:Name="SearchEntry" Placeholder="Keresés: név, leltárszám, helyiség..."
                        TextChanged="OnSearchChanged" />
-                <Label x:Name="CountLabel" Grid.Column="1" TextColor="Gray" VerticalOptions="Center" />
+                <Label x:Name="CountLabel" Grid.Column="1" Style="{StaticResource Muted}" VerticalOptions="Center" />
             </Grid>
         </VerticalStackLayout>
 
@@ -91,18 +77,18 @@
             </CollectionView.ItemsLayout>
             <CollectionView.EmptyView>
                 <Label x:Name="EmptyLabel" Text="Válassz körzetet és két lezárt leltárt."
-                       TextColor="Gray" HorizontalOptions="Center" Margin="0,20" />
+                       Style="{StaticResource Muted}" HorizontalOptions="Center" Margin="0,20" />
             </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate>
-                    <Border Padding="10" StrokeThickness="1" Stroke="LightGray" StrokeShape="RoundRectangle 8">
+                    <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 10" Padding="10">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                             <VerticalStackLayout Spacing="2">
-                                <Label Text="{Binding Title}" FontAttributes="Bold" />
-                                <Label Text="{Binding Meta}" FontSize="12" TextColor="Gray" />
+                                <Label Text="{Binding Title}" FontFamily="OpenSansSemibold" />
+                                <Label Text="{Binding Meta}" Style="{StaticResource Muted}" />
                                 <Label Text="{Binding AText}" FontSize="13" />
                                 <Label Text="{Binding BText}" FontSize="13" />
-                                <Label Text="{Binding AccessorySummary}" FontSize="12" TextColor="Gray"
+                                <Label Text="{Binding AccessorySummary}" Style="{StaticResource Muted}"
                                        IsVisible="{Binding HasAccessorySummary}" />
                             </VerticalStackLayout>
                             <Border Grid.Column="1" BackgroundColor="{Binding ChangeColor}" StrokeThickness="0"

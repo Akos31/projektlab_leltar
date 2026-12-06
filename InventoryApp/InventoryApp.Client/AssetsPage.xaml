@@ -4,45 +4,13 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:models="clr-namespace:InventoryApp.Client.Models"
-    Title="Eszközök"
-    BackgroundColor="{AppThemeBinding Light=#F3F4F6, Dark=#181818}">
+    Title="Eszközök">
 
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="Frissítés" Clicked="OnRefreshClicked" />
     </ContentPage.ToolbarItems>
 
     <ContentPage.Resources>
-        <!-- Kártya (szűrőpanel és listaelem) -->
-        <Style x:Key="Card" TargetType="Border">
-            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark=#262626}" />
-            <Setter Property="Stroke" Value="{AppThemeBinding Light=#E5E7EB, Dark=#333333}" />
-            <Setter Property="StrokeThickness" Value="1" />
-        </Style>
-
-        <!-- Kis, halvány felirat -->
-        <Style x:Key="Caption" TargetType="Label">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontFamily" Value="OpenSansSemibold" />
-            <Setter Property="TextColor" Value="{AppThemeBinding Light=#6B7280, Dark=#9CA3AF}" />
-        </Style>
-
-        <Style x:Key="Muted" TargetType="Label">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="TextColor" Value="{AppThemeBinding Light=#6B7280, Dark=#9CA3AF}" />
-        </Style>
-
-        <!-- Címke (típus, zóna, tartozék) -->
-        <Style x:Key="Chip" TargetType="Border">
-            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#F3F4F6, Dark=#333333}" />
-            <Setter Property="StrokeThickness" Value="0" />
-            <Setter Property="Padding" Value="8,3" />
-        </Style>
-
-        <Style x:Key="ChipText" TargetType="Label">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="TextColor" Value="{AppThemeBinding Light=#374151, Dark=#D1D5DB}" />
-        </Style>
-
         <!-- Állapot jelvény: alapból szürke, "active" esetén zöld -->
         <Style x:Key="StatusPill" TargetType="Border" x:DataType="models:AssetSummary">
             <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#E5E7EB, Dark=#3F3F46}" />
@@ -264,27 +232,27 @@
                                        Text="{Binding InventoryNumber, StringFormat='Leltárszám: {0}'}"
                                        Style="{StaticResource Muted}" />
 
-                                <!-- Címkék -->
-                                <HorizontalStackLayout Grid.Row="2" Grid.ColumnSpan="2" Spacing="6">
-                                    <Border Style="{StaticResource Chip}" StrokeShape="RoundRectangle 6">
+                                <!-- Címkék: FlexLayout, hogy szűkebb kártyán (több oszlopos nézetben) ne lógjanak ki -->
+                                <FlexLayout Grid.Row="2" Grid.ColumnSpan="2" Wrap="Wrap" JustifyContent="Start">
+                                    <Border Style="{StaticResource Chip}" StrokeShape="RoundRectangle 6" Margin="0,0,6,6">
                                         <Label Text="{Binding DisplayType}" Style="{StaticResource ChipText}" />
                                     </Border>
-                                    <Border Style="{StaticResource Chip}" StrokeShape="RoundRectangle 6">
+                                    <Border Style="{StaticResource Chip}" StrokeShape="RoundRectangle 6" Margin="0,0,6,6">
                                         <Label Text="{Binding ZoneText}" Style="{StaticResource ChipText}" />
                                     </Border>
-                                    <Border Style="{StaticResource Chip}" StrokeShape="RoundRectangle 6"
+                                    <Border Style="{StaticResource Chip}" StrokeShape="RoundRectangle 6" Margin="0,0,6,6"
                                             IsVisible="{Binding HasAccessories}">
                                         <Label Text="{Binding AccessoryText}" Style="{StaticResource ChipText}" />
                                     </Border>
-                                    <Border Style="{StaticResource Chip}" StrokeShape="RoundRectangle 6"
+                                    <Border Style="{StaticResource Chip}" StrokeShape="RoundRectangle 6" Margin="0,0,6,6"
                                             IsVisible="{Binding HasResponsiblePerson}">
                                         <Label Text="{Binding ResponsibleText}" Style="{StaticResource ChipText}" />
                                     </Border>
-                                    <Border Style="{StaticResource Chip}" StrokeShape="RoundRectangle 6"
+                                    <Border Style="{StaticResource Chip}" StrokeShape="RoundRectangle 6" Margin="0,0,6,6"
                                             IsVisible="{Binding HasLastKnownLocation}">
                                         <Label Text="{Binding LastKnownLocationText}" Style="{StaticResource ChipText}" />
                                     </Border>
-                                </HorizontalStackLayout>
+                                </FlexLayout>
 
                                 <!-- Leltározási állapot -->
                                 <HorizontalStackLayout Grid.Row="3" Grid.ColumnSpan="2" Spacing="6">

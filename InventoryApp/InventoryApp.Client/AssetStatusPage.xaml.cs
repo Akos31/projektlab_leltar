@@ -52,10 +52,20 @@ public partial class AssetStatusPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await LoadHistoryAsync();
-        await LoadResponsiblePersonsAsync();
-        await LoadChangeLogAsync();
-        await LoadAccessoriesAsync();
+        LoadingIndicator.IsRunning = true;
+        LoadingIndicator.IsVisible = true;
+        try
+        {
+            await LoadHistoryAsync();
+            await LoadResponsiblePersonsAsync();
+            await LoadChangeLogAsync();
+            await LoadAccessoriesAsync();
+        }
+        finally
+        {
+            LoadingIndicator.IsRunning = false;
+            LoadingIndicator.IsVisible = false;
+        }
     }
 
     private async Task LoadAccessoriesAsync()
