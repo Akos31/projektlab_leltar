@@ -56,6 +56,20 @@ namespace InventoryApp.Controllers
             return Ok(result with { Items = filtered.Skip(skip).Take(take).ToList(), TotalCount = filtered.Count });
         }
 
+        [HttpGet("export")]
+        public async Task<IActionResult> Export([FromQuery] int periodId)
+        {
+            var result = await _results.GetAsync(periodId);
+            if (result == null)
+                return NotFound(new { message = "Nincs ilyen leltári időszak." });
+
+            var zoneCode = string.Concat(result.Period.ZoneCode.Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch));
+            var fileName = $"leltar_{zoneCode}_{result.Period.Id}_{DateTime.Now:yyyyMMdd}.xlsx";
+
+            return File(PeriodExportService.Build(result),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
+        }
+
         // GET /api/reports/closed-periods?zoneId=3
         // Lezárt időszakok (legújabb elöl), opcionálisan egy körzetre szűrve
         [HttpGet("closed-periods")]

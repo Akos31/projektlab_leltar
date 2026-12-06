@@ -25,7 +25,7 @@
                     <Picker x:Name="PeriodPicker" Grid.Column="1" Title="Leltári időszak"
                             ItemDisplayBinding="{Binding Display}" SelectedIndexChanged="OnPeriodChanged" />
                     <Button x:Name="ExportButton" Grid.Column="2" Text="Exportálás" IsEnabled="False"
-                            VerticalOptions="End" />
+                            VerticalOptions="End" Clicked="OnExport" />
                 </Grid>
                 <Label x:Name="InfoLabel" TextColor="Gray" />
             </VerticalStackLayout>

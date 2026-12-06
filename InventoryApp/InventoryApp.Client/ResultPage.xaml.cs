@@ -115,6 +115,7 @@ namespace InventoryApp.Client
             var s = result.Summary;
             InfoLabel.Text = $"{result.Period.Display} · elvárt: {s.ExpectedQuantity} db · beolvasva: {s.ScannedQuantity} db";
             FilterArea.IsVisible = true;
+            ExportButton.IsEnabled = true;
             CountLabel.Text = $"{_items.Count} / {_totalCount} eszköz";
             EmptyLabel.Text = "Nincs a szűrésnek megfelelő eszköz.";
 
@@ -145,7 +146,56 @@ namespace InventoryApp.Client
             _totalCount = 0;
             FilterArea.IsVisible = false;
             LoadMoreButton.IsVisible = false;
+            ExportButton.IsEnabled = false;
             InfoLabel.Text = message;
+        }
+
+        private async void OnExport(object? sender, EventArgs e)
+        {
+            if (PeriodPicker.SelectedItem is not PeriodListItem period)
+                return;
+
+            ExportButton.IsEnabled = false;
+            try
+            {
+                var (content, fileName, error) = await _api.ExportPeriodAsync(period.Id);
+                if (content == null)
+                {
+                    await DisplayAlert("Sikertelen exportálás", error ?? "Ismeretlen hiba.", "OK");
+                    return;
+                }
+
+                await SaveExportAsync(fileName ?? $"leltar_{period.Id}.xlsx", content);
+            }
+            catch (Exception ex)
+            {
+                await DisplayAlert("Sikertelen exportálás", $"A fájl nem menthető: {ex.Message}", "OK");
+            }
+            finally
+            {
+                ExportButton.IsEnabled = true;
+            }
+        }
+
+        private async Task SaveExportAsync(string fileName, byte[] content)
+        {
+            if (DeviceInfo.Platform != DevicePlatform.WinUI)
+            {
+                var temp = Path.Combine(FileSystem.CacheDirectory, fileName);
+                await File.WriteAllBytesAsync(temp, content);
+                await Share.Default.RequestAsync(new ShareFileRequest("Leltári riport", new ShareFile(temp)));
+                return;
+            }
+
+            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, fileName);
+            for (var n = 2; File.Exists(path); n++)
+                path = Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(fileName)} ({n}){Path.GetExtension(fileName)}");
+
+            await File.WriteAllBytesAsync(path, content);
+            if (await DisplayAlert("Sikeres exportálás", $"A fájl mentve ide:\n{path}", "Megnyitás", "OK"))
+                await Launcher.Default.OpenAsync(new OpenFileRequest("Leltári riport", new ReadOnlyFile(path)));
         }
 
         private void SetBusy(bool busy)

@@ -322,6 +322,17 @@ public class ApiService
         return (await resp.Content.ReadFromJsonAsync<PeriodResult>(), null);
     }
 
+    public async Task<(byte[]? Content, string? FileName, string? Error)> ExportPeriodAsync(int periodId)
+    {
+        using var resp = await _http.GetAsync($"api/reports/export?periodId={periodId}");
+        if (!resp.IsSuccessStatusCode)
+            return (null, null, await ReadErrorAsync(resp) ?? $"Szerverhiba ({(int)resp.StatusCode})");
+
+        var disposition = resp.Content.Headers.ContentDisposition;
+        var fileName = disposition?.FileNameStar ?? disposition?.FileName?.Trim('"') ?? $"leltar_{periodId}.xlsx";
+        return (await resp.Content.ReadAsByteArrayAsync(), fileName, null);
+    }
+
     // --- Felelős személyek
     public async Task<List<ResponsiblePersonItem>> GetResponsiblePersonsAsync()
         => await _http.GetFromJsonAsync<List<ResponsiblePersonItem>>("api/responsiblepersons") ?? new();
