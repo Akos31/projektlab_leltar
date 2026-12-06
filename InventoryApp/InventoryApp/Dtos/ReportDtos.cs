@@ -63,4 +63,47 @@ namespace InventoryApp.Dtos
         ComparePeriodDto PeriodB,
         CompareSummaryDto Summary,
         List<CompareItemDto> Items);
+
+    public record PeriodInfoDto(
+        int Id,
+        int ZoneId,
+        string ZoneCode,
+        string ZoneName,
+        DateTime StartDate,
+        DateTime? EndDate,
+        string Status);
+
+    public record PeriodResultRoomDto(string Room, int Quantity);
+
+    public record PeriodResultItemDto(
+        int AssetId,
+        string SourceId,
+        string Name,
+        string? InventoryNumber,
+        string? Type,
+        string Status,
+        string? ResponsiblePerson,
+        string HomeZone,
+        int Expected,
+        int Scanned,
+        int Difference,
+        List<PeriodResultRoomDto> Rooms,
+        string Category);
+
+    public record PeriodResultSummaryDto(
+        int Total,
+        int Found,
+        int Missing,
+        int NotScanned,
+        int Surplus,
+        int OtherZone,
+        int Inactive,
+        int ExpectedQuantity,
+        int ScannedQuantity);
+
+    public record PeriodResultDto(
+        PeriodInfoDto Period,
+        PeriodResultSummaryDto Summary,
+        List<PeriodResultItemDto> Items,
+        int TotalCount);
 }

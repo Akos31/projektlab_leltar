@@ -17,5 +17,6 @@ public partial class AppShell : Shell
         AssetTypesTab.IsVisible = session.CanManageAssetTypes;
         UsersTab.IsVisible = session.CanManageUsers;
         CompareTab.IsVisible = session.CanViewReports;
+        ResultTab.IsVisible = session.CanViewReports;
     }
 }

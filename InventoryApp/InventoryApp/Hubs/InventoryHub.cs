@@ -10,6 +10,7 @@ namespace InventoryApp.Hubs
         public const string Path = "/hubs/inventory";
 
         public const string ScanCreated = "ScanCreated";
+        public const string ScanVoided = "ScanVoided";
         public const string PeriodChanged = "PeriodChanged";
     }
 }

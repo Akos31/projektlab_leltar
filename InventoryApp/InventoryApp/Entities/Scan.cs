@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel.DataAnnotations;
 
 namespace InventoryApp.Entities
 {
@@ -32,5 +33,12 @@ namespace InventoryApp.Entities
 
         public int ScannedQuantity { get; set; }
 
+        public bool IsVoided { get; set; } = false;
+        public DateTime? VoidedAt { get; set; }
+        public int? VoidedByUserId { get; set; }
+        public User? VoidedByUser { get; set; }
+
+        [MaxLength(200)]
+        public string? VoidReason { get; set; }
     }
 }

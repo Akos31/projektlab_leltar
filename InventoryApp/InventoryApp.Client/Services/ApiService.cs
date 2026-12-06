@@ -276,14 +276,23 @@ public class ApiService
     public async Task<List<PeriodListItem>> GetPeriodsAsync(int zoneId)
     => await _http.GetFromJsonAsync<List<PeriodListItem>>($"api/zones/{zoneId}/periods") ?? new();
 
-    public async Task<List<ScanItem>> GetScansAsync(int? zoneId = null, int? periodId = null, bool? otherZone = null)
+    public async Task<List<ScanItem>> GetScansAsync(int? zoneId = null, int? periodId = null, bool? otherZone = null, bool includeVoided = false)
     {
         var qs = new List<string>();
         if (zoneId != null) qs.Add($"zoneId={zoneId}");
         if (periodId != null) qs.Add($"periodId={periodId}");
         if (otherZone != null) qs.Add($"otherZone={(otherZone.Value ? "true" : "false")}");
+        if (includeVoided) qs.Add("includeVoided=true");
         var url = "api/scans" + (qs.Count > 0 ? "?" + string.Join("&", qs) : "");
         return await _http.GetFromJsonAsync<List<ScanItem>>(url) ?? new();
+    }
+
+    public async Task<(VoidScanResult? Result, string? Error)> VoidScanAsync(int scanId, string? reason)
+    {
+        using var resp = await _http.PostAsJsonAsync($"api/scans/{scanId}/void", new { reason });
+        if (!resp.IsSuccessStatusCode)
+            return (null, await ReadErrorAsync(resp) ?? $"Szerverhiba ({(int)resp.StatusCode})");
+        return (await resp.Content.ReadFromJsonAsync<VoidScanResult>(), null);
     }
 
     // --- Kiértékelés: lezárt leltárak összehasonlítása ---
@@ -300,7 +309,31 @@ public class ApiService
             return (null, await ReadErrorAsync(resp) ?? $"Szerverhiba ({(int)resp.StatusCode})");
         return (await resp.Content.ReadFromJsonAsync<CompareResult>(), null);
     }
-    // --- Felelős személyek 
+    public async Task<(PeriodResult? Result, string? Error)> GetPeriodResultAsync(
+        int periodId, string? category, string? search, int skip, int take)
+    {
+        var url = $"api/reports/period-result?periodId={periodId}&skip={skip}&take={take}";
+        if (!string.IsNullOrWhiteSpace(category)) url += $"&category={Uri.EscapeDataString(category)}";
+        if (!string.IsNullOrWhiteSpace(search)) url += $"&search={Uri.EscapeDataString(search)}";
+
+        using var resp = await _http.GetAsync(url);
+        if (!resp.IsSuccessStatusCode)
+            return (null, await ReadErrorAsync(resp) ?? $"Szerverhiba ({(int)resp.StatusCode})");
+        return (await resp.Content.ReadFromJsonAsync<PeriodResult>(), null);
+    }
+
+    public async Task<(byte[]? Content, string? FileName, string? Error)> ExportPeriodAsync(int periodId)
+    {
+        using var resp = await _http.GetAsync($"api/reports/export?periodId={periodId}");
+        if (!resp.IsSuccessStatusCode)
+            return (null, null, await ReadErrorAsync(resp) ?? $"Szerverhiba ({(int)resp.StatusCode})");
+
+        var disposition = resp.Content.Headers.ContentDisposition;
+        var fileName = disposition?.FileNameStar ?? disposition?.FileName?.Trim('"') ?? $"leltar_{periodId}.xlsx";
+        return (await resp.Content.ReadAsByteArrayAsync(), fileName, null);
+    }
+
+    // --- Felelős személyek
     public async Task<List<ResponsiblePersonItem>> GetResponsiblePersonsAsync()
         => await _http.GetFromJsonAsync<List<ResponsiblePersonItem>>("api/responsiblepersons") ?? new();
 

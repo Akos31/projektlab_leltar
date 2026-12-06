@@ -39,6 +39,11 @@ public partial class AssetsPage : ContentPage
             foreach (var asset in _assets.Where(a => a.Id == scan.AssetId))
                 asset.ApplyScan(scan.ScannedQuantity, scan.IsOtherZone);
         };
+        realtime.ScanVoided += (_, scan) =>
+        {
+            foreach (var asset in _assets.Where(a => a.Id == scan.AssetId))
+                asset.ApplyScan(-scan.ScannedQuantity, false);
+        };
 
         ColumnCountPicker.ItemsSource = new[] { "Automatikus", "2", "3", "4" };
         ColumnCountPicker.SelectedIndex = 0;

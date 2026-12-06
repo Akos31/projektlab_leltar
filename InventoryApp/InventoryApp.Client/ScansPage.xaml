@@ -14,11 +14,20 @@
                 ItemDisplayBinding="{Binding Display}"
                 SelectedIndexChanged="OnFilterChanged" />
 
-        <HorizontalStackLayout Grid.Row="2" Spacing="8">
-            <Switch x:Name="OtherOnly" Toggled="OnFilterChanged" />
-            <Label Text="Csak másik körzetből" VerticalOptions="Center" />
-            <Button Text="Frissítés" Clicked="OnRefresh" />
-        </HorizontalStackLayout>
+        <FlexLayout Grid.Row="2" JustifyContent="SpaceBetween" AlignItems="Center">
+            <HorizontalStackLayout Spacing="6">
+                <Label Text="Csak másik körzetből" VerticalOptions="Center" />
+                <Switch x:Name="OtherOnly" Toggled="OnFilterChanged" />
+            </HorizontalStackLayout>
+            <HorizontalStackLayout Spacing="6">
+                <Label Text="Csak többlet" VerticalOptions="Center" />
+                <Switch x:Name="SurplusOnly" Toggled="OnFilterChanged" />
+            </HorizontalStackLayout>
+            <HorizontalStackLayout Spacing="6">
+                <Label Text="Visszavontak is" VerticalOptions="Center" />
+                <Switch x:Name="ShowVoided" Toggled="OnFilterChanged" />
+            </HorizontalStackLayout>
+        </FlexLayout>
 
         <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
             <ActivityIndicator x:Name="LoadingIndicator" WidthRequest="16" HeightRequest="16" IsRunning="False" IsVisible="False" VerticalOptions="Center" />
@@ -35,13 +44,23 @@
             </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate>
-                    <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 10" Padding="10">
-                        <VerticalStackLayout Spacing="4">
-                            <Label Text="{Binding Title}" FontFamily="OpenSansSemibold" />
-                            <Label Text="{Binding Detail}" Style="{StaticResource Muted}" />
-                            <Label Text="⚠ Másik körzet eszköze" TextColor="#EF6C00"
-                                   FontSize="12" IsVisible="{Binding IsOtherZone}" />
-                        </VerticalStackLayout>
+                    <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 10" Padding="10"
+                            Opacity="{Binding RowOpacity}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{Binding Title}" FontFamily="OpenSansSemibold"
+                                       TextDecorations="{Binding TitleDecorations}" />
+                                <Label Text="{Binding Detail}" Style="{StaticResource Muted}" />
+                                <Label Text="⚠ Másik körzet eszköze" TextColor="#EF6C00"
+                                       FontSize="12" IsVisible="{Binding IsOtherZone}" />
+                                <Label Text="⚠ Többlet" TextColor="#EF6C00"
+                                       FontSize="12" IsVisible="{Binding IsSurplus}" />
+                                <Label Text="Visszavonva" TextColor="#C62828" FontSize="12"
+                                       FontAttributes="Bold" IsVisible="{Binding IsVoided}" />
+                            </VerticalStackLayout>
+                            <Button Grid.Column="1" Text="Visszavonás" VerticalOptions="Center"
+                                    IsVisible="{Binding ShowVoidButton}" Clicked="OnVoidClicked" />
+                        </Grid>
                     </Border>
                 </DataTemplate>
             </CollectionView.ItemTemplate>

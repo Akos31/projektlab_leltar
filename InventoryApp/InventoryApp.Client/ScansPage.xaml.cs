@@ -8,17 +8,21 @@ namespace InventoryApp.Client
     {
         private readonly ApiService _api;
         private readonly RealtimeService _realtime;
+        private readonly UserSession _session;
         private readonly ObservableCollection<ScanItem> _scans = new();
         private bool _loading;
 
-        public ScansPage(ApiService api, RealtimeService realtime)
+        public ScansPage(ApiService api, RealtimeService realtime, UserSession session)
         {
             InitializeComponent();
             _api = api;
             _realtime = realtime;
+            _session = session;
             ScanList.ItemsSource = _scans;
 
-            _realtime.ScanCreated += OnScanCreated;
+            _realtime.ScanCreated += async (_, _) => await ReloadAsync();
+            _realtime.ScanVoided += async (_, _) => await ReloadAsync();
+            _realtime.PeriodChanged += async (_, _) => await ReloadAsync();
             _realtime.StatusChanged += (_, _) => UpdateLiveLabel();
         }
 
@@ -91,10 +95,10 @@ namespace InventoryApp.Client
 
                 bool? other = OtherOnly.IsToggled ? true : null;
 
-                var scans = await _api.GetScansAsync(zoneId, periodId, other);
+                var scans = await _api.GetScansAsync(zoneId, periodId, other, ShowVoided.IsToggled);
                 _scans.Clear();
-                foreach (var scan in scans)
-                    _scans.Add(scan);
+                foreach (var scan in scans.Where(s => !SurplusOnly.IsToggled || s.IsSurplus))
+                    _scans.Add(Prepare(scan));
                 UpdateCount();
             }
             catch (Exception ex)
@@ -108,25 +112,46 @@ namespace InventoryApp.Client
             }
         }
 
-        // élő értesítés, csak ha megfelel a szűrőknek
-        private void OnScanCreated(object? sender, ScanItem scan)
+        private async Task ReloadAsync()
         {
-            if (!MatchesFilters(scan) || _scans.Any(s => s.Id == scan.Id))
-                return;
-
-            _scans.Insert(0, scan);
-            UpdateCount();
+            await LoadPeriodsAsync();
+            await RefreshAsync();
         }
 
-        private bool MatchesFilters(ScanItem scan)
+        private ScanItem Prepare(ScanItem scan)
         {
-            if (ZoneFilter.SelectedItem is ZoneItem { Id: > 0 } zone && scan.ZoneId != zone.Id)
-                return false;
-            if (PeriodFilter.SelectedItem is PeriodListItem { Id: > 0 } period && scan.InventoryPeriodId != period.Id)
-                return false;
-            if (OtherOnly.IsToggled && !scan.IsOtherZone)
-                return false;
-            return true;
+            scan.CanVoid = _session.CanVoidScan(scan.UserId);
+            return scan;
+        }
+
+        private async void OnVoidClicked(object? sender, EventArgs e)
+        {
+            if ((sender as BindableObject)?.BindingContext is not ScanItem scan)
+                return;
+
+            var reason = await DisplayPromptAsync("Beolvasás visszavonása",
+                $"Biztosan visszavonod ezt a beolvasást?\n{scan.Title} · {scan.ScannedQuantity} db\n\nIndoklás (nem kötelező):",
+                "Visszavonás", "Mégse", "pl. véletlen dupla beolvasás", 200);
+            if (reason == null)
+                return;
+
+            try
+            {
+                var (result, error) = await _api.VoidScanAsync(scan.Id, string.IsNullOrWhiteSpace(reason) ? null : reason.Trim());
+                if (result == null)
+                {
+                    await DisplayAlert("Nem sikerült visszavonni", error ?? "Ismeretlen hiba.", "OK");
+                    return;
+                }
+
+                await ReloadAsync();
+                await DisplayAlert("Visszavonva",
+                    $"{scan.AssetName}: ebben az időszakban most {result.ScannedTotal} db van beolvasva.", "OK");
+            }
+            catch (Exception ex)
+            {
+                await DisplayAlert("Hiba", $"A szerver nem érhető el: {ex.Message}", "OK");
+            }
         }
 
         private void UpdateCount() => CountLabel.Text = $"{_scans.Count} beolvasás";
@@ -149,12 +174,6 @@ namespace InventoryApp.Client
         private async void OnFilterChanged(object? sender, EventArgs e)
         {
             if (_loading) return;
-            await RefreshAsync();
-        }
-
-        private async void OnRefresh(object? sender, EventArgs e)
-        {
-            await LoadPeriodsAsync();   // a darabszámok és az új időszakok frissítéséhez
             await RefreshAsync();
         }
     }

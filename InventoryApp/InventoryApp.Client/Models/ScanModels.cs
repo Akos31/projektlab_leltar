@@ -68,10 +68,24 @@
         public string Zone { get; set; } = "";
         public int RoomId { get; set; }
         public string Room { get; set; } = "";
+        public bool IsVoided { get; set; }
+        public bool PeriodOpen { get; set; }
+        public bool IsSurplus { get; set; }
+        public bool CanVoid { get; set; }
 
         public string Title => $"{InventoryNumber} – {AssetName}";
         public string Detail =>
             $"{Zone} / {Room} · {ScannedQuantity} db · {Timestamp.ToLocalTime():yyyy.MM.dd HH:mm:ss}";
+        public bool ShowVoidButton => CanVoid && PeriodOpen && !IsVoided;
+        public double RowOpacity => IsVoided ? 0.5 : 1.0;
+        public TextDecorations TitleDecorations => IsVoided ? TextDecorations.Strikethrough : TextDecorations.None;
+    }
+
+    public class VoidScanResult
+    {
+        public int ScanId { get; set; }
+        public int AssetId { get; set; }
+        public int ScannedTotal { get; set; }
     }
     public class PeriodListItem
     {

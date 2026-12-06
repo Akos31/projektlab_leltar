@@ -1,6 +1,7 @@
 using InventoryApp.Data;
 using InventoryApp.Dtos;
 using InventoryApp.Entities;
+using InventoryApp.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -15,7 +16,59 @@ namespace InventoryApp.Controllers
     public class ReportsController : ControllerBase
     {
         private readonly AppDbContext _db;
-        public ReportsController(AppDbContext db) => _db = db;
+        private readonly PeriodResultService _results;
+
+        public ReportsController(AppDbContext db, PeriodResultService results)
+        {
+            _db = db;
+            _results = results;
+        }
+
+        [HttpGet("period-result")]
+        public async Task<IActionResult> PeriodResult(
+            [FromQuery] int periodId,
+            [FromQuery] string? category = null,
+            [FromQuery] string? search = null,
+            [FromQuery] int skip = 0,
+            [FromQuery] int take = 100)
+        {
+            if (!string.IsNullOrWhiteSpace(category) && !PeriodResultService.Categories.Contains(category))
+                return BadRequest(new { message = $"Ismeretlen kategória: '{category}'." });
+
+            var result = await _results.GetAsync(periodId);
+            if (result == null)
+                return NotFound(new { message = "Nincs ilyen leltári időszak." });
+
+            skip = Math.Max(0, skip);
+            take = Math.Clamp(take, 1, 200);
+            var term = search?.Trim() ?? "";
+
+            var filtered = result.Items
+                .Where(i => string.IsNullOrWhiteSpace(category) || i.Category == category)
+                .Where(i => term.Length == 0 ||
+                            i.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                            i.SourceId.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                            (i.InventoryNumber?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                            (i.Type?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                            i.Rooms.Any(r => r.Room.Contains(term, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+
+            return Ok(result with { Items = filtered.Skip(skip).Take(take).ToList(), TotalCount = filtered.Count });
+        }
+
+        [HttpGet("export")]
+        public async Task<IActionResult> Export([FromQuery] int periodId)
+        {
+            var result = await _results.GetAsync(periodId);
+            if (result == null)
+                return NotFound(new { message = "Nincs ilyen leltári időszak." });
+
+            var zoneCode = string.Concat(result.Period.ZoneCode.Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch));
+            var fileName = $"leltar_{zoneCode}_{result.Period.Id}_{DateTime.Now:yyyyMMdd}.xlsx";
+
+            return File(PeriodExportService.Build(result),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
+        }
 
         // GET /api/reports/closed-periods?zoneId=3
         // Lezárt időszakok (legújabb elöl), opcionálisan egy körzetre szűrve
@@ -34,7 +87,7 @@ namespace InventoryApp.Controllers
                     p.InventoryZone.Name,
                     p.StartDate,
                     p.EndDate,
-                    p.Scans.Count))
+                    p.Scans.Count(s => !s.IsVoided)))
                 .ToListAsync();
 
             return Ok(list);
@@ -68,7 +121,7 @@ namespace InventoryApp.Controllers
 
             // A két időszak összes beolvasása (helyiségszámmal)
             var scans = await _db.Scans.AsNoTracking()
-                .Where(s => s.InventoryPeriodId == a.Id || s.InventoryPeriodId == b.Id)
+                .Where(s => (s.InventoryPeriodId == a.Id || s.InventoryPeriodId == b.Id) && !s.IsVoided)
                 .Select(s => new
                 {
                     s.AssetId,

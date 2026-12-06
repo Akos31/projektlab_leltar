@@ -148,7 +148,7 @@ namespace InventoryApp.Controllers
                     p.StartDate,
                     p.EndDate,
                     p.Status,
-                    ScanCount = p.Scans.Count
+                    ScanCount = p.Scans.Count(s => !s.IsVoided)
                 })
                 .ToListAsync();
             return Ok(list);
