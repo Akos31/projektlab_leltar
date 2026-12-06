@@ -22,6 +22,8 @@ namespace InventoryApp.Client
 
         private async Task LoadAsync()
         {
+            LoadingIndicator.IsRunning = true;
+            LoadingIndicator.IsVisible = true;
             try
             {
                 var zones = await _api.GetZonesAsync(true);
@@ -31,6 +33,11 @@ namespace InventoryApp.Client
             catch (Exception ex)
             {
                 ShowMessage($"A szerver nem érhető el: {ex.Message}", error: true);
+            }
+            finally
+            {
+                LoadingIndicator.IsRunning = false;
+                LoadingIndicator.IsVisible = false;
             }
         }
 

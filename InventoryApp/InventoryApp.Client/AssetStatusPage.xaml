@@ -4,28 +4,21 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:models="clr-namespace:InventoryApp.Client.Models"
-    Title="Eszköz állapota"
-    BackgroundColor="{AppThemeBinding Light=#F3F4F6, Dark=#181818}">
-
-    <ContentPage.Resources>
-        <Style x:Key="Card" TargetType="Border">
-            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark=#262626}" />
-            <Setter Property="Stroke" Value="{AppThemeBinding Light=#E5E7EB, Dark=#333333}" />
-            <Setter Property="StrokeThickness" Value="1" />
-        </Style>
-        <Style x:Key="Muted" TargetType="Label">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="TextColor" Value="{AppThemeBinding Light=#6B7280, Dark=#9CA3AF}" />
-        </Style>
-    </ContentPage.Resources>
+    Title="Eszköz állapota">
 
     <ScrollView>
         <VerticalStackLayout Padding="16,12" Spacing="16" MaximumWidthRequest="720">
+
+            <ActivityIndicator x:Name="LoadingIndicator" IsRunning="False" IsVisible="False" HorizontalOptions="Center" />
 
             <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 12" Padding="20">
                 <VerticalStackLayout Spacing="12">
                     <Label x:Name="AssetNameLabel" FontSize="18" FontFamily="OpenSansSemibold" />
                     <Label x:Name="CurrentStatusLabel" Style="{StaticResource Muted}" />
+                    <Button Text="Helytörténet" Clicked="OnLocationHistoryClicked"
+                            BackgroundColor="Transparent" BorderWidth="1"
+                            BorderColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                            TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
 
                     <VerticalStackLayout x:Name="EditPanel" Spacing="6">
                         <Label Text="ÚJ ÁLLAPOT" FontSize="12" FontFamily="OpenSansSemibold" />
@@ -54,6 +47,24 @@
                 </VerticalStackLayout>
             </Border>
 
+            <Border x:Name="AccessoriesCard" Style="{StaticResource Card}" StrokeShape="RoundRectangle 12" Padding="20" IsVisible="False">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Kiegészítők" FontSize="16" FontFamily="OpenSansSemibold" />
+                    <Label Text="A legutóbbi (nyitott, vagy ha nincs, a legfrissebb) leltári időszak szerinti állapot."
+                           Style="{StaticResource Muted}" />
+                    <CollectionView x:Name="AccessoriesList">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="models:AccessoryItem">
+                                <Grid ColumnDefinitions="*,Auto" Padding="0,4">
+                                    <Label Text="{Binding Name}" FontFamily="OpenSansSemibold" />
+                                    <Label Grid.Column="1" Text="{Binding StatusText}" Style="{StaticResource Muted}" />
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </VerticalStackLayout>
+            </Border>
+
             <Label Text="Előzmények" FontSize="16" FontFamily="OpenSansSemibold" />
 
             <CollectionView x:Name="HistoryList">
@@ -62,6 +73,25 @@
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="models:AssetStatusHistoryEntry">
+                        <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 10" Padding="12" Margin="0,0,0,8">
+                            <VerticalStackLayout Spacing="2">
+                                <Label FontFamily="OpenSansSemibold" Text="{Binding ChangeText}" />
+                                <Label Style="{StaticResource Muted}" Text="{Binding ChangedAtText}" />
+                                <Label Style="{StaticResource Muted}" Text="{Binding ChangedByText, StringFormat='Módosította: {0}'}" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <Label Text="Módosítási napló" FontSize="16" FontFamily="OpenSansSemibold" />
+
+            <CollectionView x:Name="ChangeLogList">
+                <CollectionView.EmptyView>
+                    <Label Text="Még nincs rögzített módosítás." Style="{StaticResource Muted}" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:AssetChangeLogEntry">
                         <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 10" Padding="12" Margin="0,0,0,8">
                             <VerticalStackLayout Spacing="2">
                                 <Label FontFamily="OpenSansSemibold" Text="{Binding ChangeText}" />

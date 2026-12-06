@@ -79,6 +79,8 @@ namespace InventoryApp.Client
 
         private async Task RefreshAsync()
         {
+            LoadingIndicator.IsRunning = true;
+            LoadingIndicator.IsVisible = true;
             try
             {
                 var zone = ZoneFilter.SelectedItem as ZoneItem;
@@ -98,6 +100,11 @@ namespace InventoryApp.Client
             catch (Exception ex)
             {
                 CountLabel.Text = $"A szerver nem érhető el: {ex.Message}";
+            }
+            finally
+            {
+                LoadingIndicator.IsRunning = false;
+                LoadingIndicator.IsVisible = false;
             }
         }
 

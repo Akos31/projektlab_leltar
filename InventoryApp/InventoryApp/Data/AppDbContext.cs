@@ -18,6 +18,8 @@ namespace InventoryApp.Data
         public DbSet<ResponsiblePerson> ResponsiblePersons => Set<ResponsiblePerson>();
         public DbSet<User> Users => Set<User>();
         public DbSet<AssetStatusHistory> AssetStatusHistories => Set<AssetStatusHistory>();
+        public DbSet<AssetChangeLog> AssetChangeLogs => Set<AssetChangeLog>();
+        public DbSet<AccessoryCheck> AccessoryChecks => Set<AccessoryCheck>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -41,6 +43,11 @@ namespace InventoryApp.Data
 
             modelBuilder.Entity<User>()
                 .HasIndex(u => u.Username)
+                .IsUnique();
+
+            // Egy kiegeszitonek idoszakonkent csak egy ellenorzese lehet (upsert erre epul)
+            modelBuilder.Entity<AccessoryCheck>()
+                .HasIndex(c => new { c.AccessoryId, c.InventoryPeriodId })
                 .IsUnique();
 
             // Keep decimal precision explicit for the financial fields

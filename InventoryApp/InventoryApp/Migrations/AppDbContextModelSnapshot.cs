@@ -53,6 +53,47 @@ namespace InventoryApp.Migrations
                     b.ToTable("Accessories");
                 });
 
+            modelBuilder.Entity("InventoryApp.Entities.AccessoryCheck", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AccessoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CheckedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("CheckedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("InventoryPeriodId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RoomId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CheckedByUserId");
+
+                    b.HasIndex("InventoryPeriodId");
+
+                    b.HasIndex("RoomId");
+
+                    b.HasIndex("AccessoryId", "InventoryPeriodId")
+                        .IsUnique();
+
+                    b.ToTable("AccessoryChecks");
+                });
+
             modelBuilder.Entity("InventoryApp.Entities.Asset", b =>
                 {
                     b.Property<int>("Id")
@@ -111,6 +152,42 @@ namespace InventoryApp.Migrations
                         .IsUnique();
 
                     b.ToTable("Assets");
+                });
+
+            modelBuilder.Entity("InventoryApp.Entities.AssetChangeLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AssetId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("ChangedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("FieldName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("NewValue")
+                        .HasColumnType("text");
+
+                    b.Property<string>("OldValue")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetId");
+
+                    b.HasIndex("ChangedByUserId");
+
+                    b.ToTable("AssetChangeLogs");
                 });
 
             modelBuilder.Entity("InventoryApp.Entities.AssetCode", b =>
@@ -399,6 +476,37 @@ namespace InventoryApp.Migrations
                     b.Navigation("Asset");
                 });
 
+            modelBuilder.Entity("InventoryApp.Entities.AccessoryCheck", b =>
+                {
+                    b.HasOne("InventoryApp.Entities.Accessory", "Accessory")
+                        .WithMany()
+                        .HasForeignKey("AccessoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("InventoryApp.Entities.User", "CheckedByUser")
+                        .WithMany()
+                        .HasForeignKey("CheckedByUserId");
+
+                    b.HasOne("InventoryApp.Entities.InventoryPeriod", "InventoryPeriod")
+                        .WithMany()
+                        .HasForeignKey("InventoryPeriodId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("InventoryApp.Entities.Room", "Room")
+                        .WithMany()
+                        .HasForeignKey("RoomId");
+
+                    b.Navigation("Accessory");
+
+                    b.Navigation("CheckedByUser");
+
+                    b.Navigation("InventoryPeriod");
+
+                    b.Navigation("Room");
+                });
+
             modelBuilder.Entity("InventoryApp.Entities.Asset", b =>
                 {
                     b.HasOne("InventoryApp.Entities.AssetType", "AssetType")
@@ -422,6 +530,23 @@ namespace InventoryApp.Migrations
                     b.Navigation("InventoryZone");
 
                     b.Navigation("ResponsiblePerson");
+                });
+
+            modelBuilder.Entity("InventoryApp.Entities.AssetChangeLog", b =>
+                {
+                    b.HasOne("InventoryApp.Entities.Asset", "Asset")
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("InventoryApp.Entities.User", "ChangedByUser")
+                        .WithMany()
+                        .HasForeignKey("ChangedByUserId");
+
+                    b.Navigation("Asset");
+
+                    b.Navigation("ChangedByUser");
                 });
 
             modelBuilder.Entity("InventoryApp.Entities.AssetCode", b =>

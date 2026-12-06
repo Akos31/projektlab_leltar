@@ -6,12 +6,9 @@
     <Grid RowDefinitions="Auto,Auto,*" Padding="16" RowSpacing="8" MaximumWidthRequest="760" HorizontalOptions="Center">
 
         <!-- Új felhasználó / szerkesztés -->
-        <Border Grid.Row="0" Padding="14" StrokeThickness="1" Stroke="LightGray">
-            <Border.StrokeShape>
-                <RoundRectangle CornerRadius="8" />
-            </Border.StrokeShape>
+        <Border Grid.Row="0" Style="{StaticResource Card}" StrokeShape="RoundRectangle 10" Padding="14">
             <VerticalStackLayout Spacing="8">
-                <Label x:Name="FormTitle" Text="Új felhasználó" FontAttributes="Bold" />
+                <Label x:Name="FormTitle" Text="Új felhasználó" FontFamily="OpenSansSemibold" />
                 <Entry x:Name="UsernameEntry" Placeholder="Felhasználónév (pl. kovacs.anna)" />
                 <Entry x:Name="DisplayNameEntry" Placeholder="Megjelenített név (pl. Kovács Anna)" />
                 <Picker x:Name="RolePicker" Title="Szerepkör" />
@@ -19,7 +16,7 @@
                     <Switch x:Name="ActiveSwitch" VerticalOptions="Center" />
                     <Label Text="Aktív (inaktív felhasználó nem tud belépni)" VerticalOptions="Center" />
                 </HorizontalStackLayout>
-                <Label x:Name="CreateHintLabel" FontSize="12" TextColor="Gray"
+                <Label x:Name="CreateHintLabel" Style="{StaticResource Muted}"
                        Text="Létrehozáskor a rendszer egyszer használatos ideiglenes jelszót generál, amit a felhasználónak első belépéskor meg kell változtatnia." />
                 <HorizontalStackLayout Spacing="8">
                     <Button x:Name="SaveButton" Text="Létrehozás" Clicked="OnSave" />
@@ -30,7 +27,7 @@
         </Border>
 
         <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <Label x:Name="CountLabel" TextColor="Gray" VerticalOptions="Center" />
+            <Label x:Name="CountLabel" Style="{StaticResource Muted}" VerticalOptions="Center" />
             <HorizontalStackLayout Grid.Column="1" Spacing="6">
                 <Label Text="Inaktívak is" VerticalOptions="Center" />
                 <Switch x:Name="ShowInactiveSwitch" Toggled="OnShowInactiveToggled" VerticalOptions="Center" />
@@ -44,18 +41,15 @@
                     <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
                 </CollectionView.ItemsLayout>
                 <CollectionView.EmptyView>
-                    <Label Text="Nincs megjeleníthető felhasználó." TextColor="Gray" HorizontalOptions="Center" Margin="0,20" />
+                    <Label Text="Nincs megjeleníthető felhasználó." Style="{StaticResource Muted}" HorizontalOptions="Center" Margin="0,20" />
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <Border Padding="10" StrokeThickness="1" Stroke="LightGray">
-                            <Border.StrokeShape>
-                                <RoundRectangle CornerRadius="8" />
-                            </Border.StrokeShape>
+                        <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 10" Padding="10">
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                                 <VerticalStackLayout VerticalOptions="Center" Spacing="2">
-                                    <Label Text="{Binding DisplayName}" FontAttributes="Bold" />
-                                    <Label Text="{Binding Subtitle}" TextColor="Gray" FontSize="12" />
+                                    <Label Text="{Binding DisplayName}" FontFamily="OpenSansSemibold" />
+                                    <Label Text="{Binding Subtitle}" Style="{StaticResource Muted}" />
                                     <Label Text="{Binding StatusText}" TextColor="{Binding StatusColor}" FontSize="12" />
                                 </VerticalStackLayout>
                                 <Button Grid.Column="1" Text="Szerkeszt" Clicked="OnEdit" VerticalOptions="Center" />

@@ -42,6 +42,8 @@ public partial class AssetsPage : ContentPage
 
         ColumnCountPicker.ItemsSource = new[] { "Automatikus", "2", "3", "4" };
         ColumnCountPicker.SelectedIndex = 0;
+
+        NewAssetButton.IsVisible = session.CanManageAssetStatus;
     }
 
     protected override async void OnAppearing()
@@ -110,7 +112,10 @@ public partial class AssetsPage : ContentPage
                 return;
 
             foreach (var asset in page.Items)
+            {
+                asset.CanEdit = _session.CanManageAssetStatus;
                 _assets.Add(asset);
+            }
 
             _totalCount = page.TotalCount;
             UpdateResultLabel();
@@ -300,6 +305,31 @@ public partial class AssetsPage : ContentPage
             return;
 
         var page = new AssetStatusPage(_api, _session, asset.Id, asset.Name, asset.Status, asset.ResponsiblePersonName);
+
+        EventHandler? onClosed = null;
+        onClosed = async (_, _) =>
+        {
+            page.Disappearing -= onClosed;
+            await RefreshAllAsync();
+        };
+        page.Disappearing += onClosed;
+
+        await Navigation.PushModalAsync(page);
+    }
+
+    private async void OnNewAssetClicked(object sender, EventArgs e) => await OpenEditPageAsync(assetId: null);
+
+    private async void OnEditAssetClicked(object sender, EventArgs e)
+    {
+        if ((sender as Button)?.BindingContext is not AssetSummary asset)
+            return;
+
+        await OpenEditPageAsync(asset.Id);
+    }
+
+    private async Task OpenEditPageAsync(int? assetId)
+    {
+        var page = new AssetEditPage(_api, assetId);
 
         EventHandler? onClosed = null;
         onClosed = async (_, _) =>

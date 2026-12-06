@@ -20,6 +20,7 @@ namespace InventoryApp.Client
         protected override async void OnAppearing()
         {
             base.OnAppearing();
+            RefreshContainer.IsRefreshing = true;
             await LoadRolesAsync();
             await LoadAsync();
         }
