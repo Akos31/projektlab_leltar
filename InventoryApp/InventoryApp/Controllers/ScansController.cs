@@ -120,6 +120,8 @@ namespace InventoryApp.Controllers
                 .Where(s => s.AssetId == asset.Id && s.InventoryPeriodId == period.Id)
                 .SumAsync(s => s.ScannedQuantity);
 
+            var accessoryCount = await _db.Accessories.CountAsync(ac => ac.AssetId == asset.Id);
+
             // élő értesítés a klienseknek
             var item = await _db.Scans.Where(s => s.Id == scan.Id).Select(ToListItem).FirstAsync();
             await _hub.Clients.All.SendAsync(InventoryHub.ScanCreated, item);
@@ -130,7 +132,8 @@ namespace InventoryApp.Controllers
                 scanId = scan.Id,
                 asset = new { asset.Id, asset.Name },
                 expectedQuantity = asset.ExpectedQuantity,
-                scannedTotal
+                scannedTotal,
+                accessoryCount
             });
         }
         // Az összes beolvasás, opcionális szűrőkkel (legújabb elöl)

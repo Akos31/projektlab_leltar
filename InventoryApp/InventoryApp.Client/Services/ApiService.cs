@@ -356,4 +356,25 @@ public class ApiService
     // GET api/assets/{id}/change-log
     public async Task<List<AssetChangeLogEntry>> GetAssetChangeLogAsync(int assetId)
         => await _http.GetFromJsonAsync<List<AssetChangeLogEntry>>($"api/assets/{assetId}/change-log") ?? new();
+
+    // --- Kiegészítők közvetlen ellenőrzése ---
+
+    // GET api/assets/{id}/accessories?periodId=..
+    public async Task<List<AccessoryItem>> GetAccessoriesAsync(int assetId, int? periodId = null)
+    {
+        var url = $"api/assets/{assetId}/accessories" + (periodId is int p ? $"?periodId={p}" : "");
+        return await _http.GetFromJsonAsync<List<AccessoryItem>>(url) ?? new();
+    }
+
+    // PUT api/assets/{id}/accessories/{accessoryId}/check
+    public async Task<(bool Ok, string? Error)> CheckAccessoryAsync(int assetId, int accessoryId, int periodId, string status)
+    {
+        using var resp = await _http.PutAsJsonAsync($"api/assets/{assetId}/accessories/{accessoryId}/check",
+            new { periodId, status });
+        return await ReadResultAsync(resp);
+    }
+
+    // GET api/assets/{id}/location-history
+    public async Task<List<LocationHistoryPeriodItem>> GetLocationHistoryAsync(int assetId)
+        => await _http.GetFromJsonAsync<List<LocationHistoryPeriodItem>>($"api/assets/{assetId}/location-history") ?? new();
 }

@@ -53,6 +53,8 @@
                 <Label x:Name="ResultLabel" TextColor="White" FontSize="16" />
             </Border>
 
+            <Button x:Name="AccessoriesButton" IsVisible="False" Clicked="OnAccessoriesClicked" />
+
             <Label x:Name="StatusLabel" TextColor="Gray" />
 
             <Label x:Name="LiveLabel" TextColor="#1565C0" FontSize="13" IsVisible="False" />

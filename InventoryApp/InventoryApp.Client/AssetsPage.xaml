@@ -280,6 +280,10 @@
                                             IsVisible="{Binding HasResponsiblePerson}">
                                         <Label Text="{Binding ResponsibleText}" Style="{StaticResource ChipText}" />
                                     </Border>
+                                    <Border Style="{StaticResource Chip}" StrokeShape="RoundRectangle 6"
+                                            IsVisible="{Binding HasLastKnownLocation}">
+                                        <Label Text="{Binding LastKnownLocationText}" Style="{StaticResource ChipText}" />
+                                    </Border>
                                 </HorizontalStackLayout>
 
                                 <!-- Leltározási állapot -->

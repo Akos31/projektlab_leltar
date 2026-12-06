@@ -1,0 +1,682 @@
+diff --git a/InventoryApp/InventoryApp.Client/AccessoryCheckPage.xaml b/InventoryApp/InventoryApp.Client/AccessoryCheckPage.xaml
+new file mode 100644
+index 0000000..92c5dc5
+--- /dev/null
++++ b/InventoryApp/InventoryApp.Client/AccessoryCheckPage.xaml
+@@ -0,0 +1,60 @@
++<?xml version="1.0" encoding="UTF-8" ?>
++<ContentPage
++    x:Class="InventoryApp.Client.AccessoryCheckPage"
++    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
++    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
++    xmlns:models="clr-namespace:InventoryApp.Client.Models"
++    Title="Tartozékok"
++    BackgroundColor="{AppThemeBinding Light=#F3F4F6, Dark=#181818}">
++
++    <ContentPage.Resources>
++        <Style x:Key="Card" TargetType="Border">
++            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark=#262626}" />
++            <Setter Property="Stroke" Value="{AppThemeBinding Light=#E5E7EB, Dark=#333333}" />
++            <Setter Property="StrokeThickness" Value="1" />
++        </Style>
++        <Style x:Key="Muted" TargetType="Label">
++            <Setter Property="FontSize" Value="13" />
++            <Setter Property="TextColor" Value="{AppThemeBinding Light=#6B7280, Dark=#9CA3AF}" />
++        </Style>
++    </ContentPage.Resources>
++
++    <ScrollView>
++        <VerticalStackLayout Padding="16,12" Spacing="12" MaximumWidthRequest="720">
++
++            <Label x:Name="HeaderLabel" FontSize="16" FontFamily="OpenSansSemibold" />
++            <Label x:Name="ErrorLabel" TextColor="#B91C1C" IsVisible="False" />
++
++            <CollectionView x:Name="AccessoryList">
++                <CollectionView.EmptyView>
++                    <Label Text="Nincs tartozék ehhez az eszközhöz." Style="{StaticResource Muted}" />
++                </CollectionView.EmptyView>
++                <CollectionView.ItemTemplate>
++                    <DataTemplate x:DataType="models:AccessoryItem">
++                        <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 12" Padding="14,12" Margin="0,0,0,8">
++                            <VerticalStackLayout Spacing="6">
++                                <Label Text="{Binding Name}" FontSize="16" FontFamily="OpenSansSemibold" />
++                                <Label Text="{Binding Quantity, StringFormat='Mennyiség: {0} db'}" Style="{StaticResource Muted}" />
++                                <Label Text="{Binding StatusText}" Style="{StaticResource Muted}" />
++                                <HorizontalStackLayout Spacing="8">
++                                    <Button Text="Megvan" Clicked="OnVerifiedClicked"
++                                            BackgroundColor="#2E7D32" TextColor="White" />
++                                    <Button Text="Hiányzik" Clicked="OnMissingClicked"
++                                            BackgroundColor="Transparent" BorderWidth="1"
++                                            BorderColor="#C62828" TextColor="#C62828" />
++                                </HorizontalStackLayout>
++                            </VerticalStackLayout>
++                        </Border>
++                    </DataTemplate>
++                </CollectionView.ItemTemplate>
++            </CollectionView>
++
++            <Button Text="Bezárás" Clicked="OnCloseClicked"
++                    BackgroundColor="Transparent"
++                    BorderWidth="1"
++                    BorderColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
++                    TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
++
++        </VerticalStackLayout>
++    </ScrollView>
++</ContentPage>
+diff --git a/InventoryApp/InventoryApp.Client/AccessoryCheckPage.xaml.cs b/InventoryApp/InventoryApp.Client/AccessoryCheckPage.xaml.cs
+new file mode 100644
+index 0000000..5bb62a3
+--- /dev/null
++++ b/InventoryApp/InventoryApp.Client/AccessoryCheckPage.xaml.cs
+@@ -0,0 +1,77 @@
++using System.Collections.ObjectModel;
++using InventoryApp.Client.Models;
++using InventoryApp.Client.Services;
++
++namespace InventoryApp.Client;
++
++public partial class AccessoryCheckPage : ContentPage
++{
++    private readonly ApiService _api;
++    private readonly int _assetId;
++    private readonly int _periodId;
++    private readonly ObservableCollection<AccessoryItem> _accessories = new();
++
++    public AccessoryCheckPage(ApiService api, int assetId, string assetName, int periodId)
++    {
++        InitializeComponent();
++        _api = api;
++        _assetId = assetId;
++        _periodId = periodId;
++
++        HeaderLabel.Text = assetName;
++        AccessoryList.ItemsSource = _accessories;
++    }
++
++    protected override async void OnAppearing()
++    {
++        base.OnAppearing();
++        await LoadAsync();
++    }
++
++    private async Task LoadAsync()
++    {
++        try
++        {
++            var items = await _api.GetAccessoriesAsync(_assetId, _periodId);
++            _accessories.Clear();
++            foreach (var item in items)
++                _accessories.Add(item);
++        }
++        catch (Exception ex)
++        {
++            ErrorLabel.Text = $"Nem sikerült betölteni: {ex.Message}";
++            ErrorLabel.IsVisible = true;
++        }
++    }
++
++    private async void OnVerifiedClicked(object sender, EventArgs e) => await SetStatusAsync(sender, "verified");
++
++    private async void OnMissingClicked(object sender, EventArgs e) => await SetStatusAsync(sender, "missing");
++
++    private async Task SetStatusAsync(object sender, string status)
++    {
++        if ((sender as Button)?.BindingContext is not AccessoryItem item)
++            return;
++
++        ErrorLabel.IsVisible = false;
++        try
++        {
++            var (ok, error) = await _api.CheckAccessoryAsync(_assetId, item.Id, _periodId, status);
++            if (!ok)
++            {
++                ErrorLabel.Text = error ?? "Nem sikerült menteni.";
++                ErrorLabel.IsVisible = true;
++                return;
++            }
++
++            await LoadAsync();
++        }
++        catch (Exception ex)
++        {
++            ErrorLabel.Text = $"Nem sikerült menteni: {ex.Message}";
++            ErrorLabel.IsVisible = true;
++        }
++    }
++
++    private async void OnCloseClicked(object sender, EventArgs e) => await Navigation.PopModalAsync();
++}
+diff --git a/InventoryApp/InventoryApp.Client/AssetStatusPage.xaml b/InventoryApp/InventoryApp.Client/AssetStatusPage.xaml
+index 9f91957..d33203d 100644
+--- a/InventoryApp/InventoryApp.Client/AssetStatusPage.xaml
++++ b/InventoryApp/InventoryApp.Client/AssetStatusPage.xaml
+@@ -54,6 +54,24 @@
+                 </VerticalStackLayout>
+             </Border>
+ 
++            <Border x:Name="AccessoriesCard" Style="{StaticResource Card}" StrokeShape="RoundRectangle 12" Padding="20" IsVisible="False">
++                <VerticalStackLayout Spacing="8">
++                    <Label Text="Kiegészítők" FontSize="16" FontFamily="OpenSansSemibold" />
++                    <Label Text="A legutóbbi (nyitott, vagy ha nincs, a legfrissebb) leltári időszak szerinti állapot."
++                           Style="{StaticResource Muted}" />
++                    <CollectionView x:Name="AccessoriesList">
++                        <CollectionView.ItemTemplate>
++                            <DataTemplate x:DataType="models:AccessoryItem">
++                                <Grid ColumnDefinitions="*,Auto" Padding="0,4">
++                                    <Label Text="{Binding Name}" FontFamily="OpenSansSemibold" />
++                                    <Label Grid.Column="1" Text="{Binding StatusText}" Style="{StaticResource Muted}" />
++                                </Grid>
++                            </DataTemplate>
++                        </CollectionView.ItemTemplate>
++                    </CollectionView>
++                </VerticalStackLayout>
++            </Border>
++
+             <Label Text="Előzmények" FontSize="16" FontFamily="OpenSansSemibold" />
+ 
+             <CollectionView x:Name="HistoryList">
+diff --git a/InventoryApp/InventoryApp.Client/AssetStatusPage.xaml.cs b/InventoryApp/InventoryApp.Client/AssetStatusPage.xaml.cs
+index 504423b..41bdc9e 100644
+--- a/InventoryApp/InventoryApp.Client/AssetStatusPage.xaml.cs
++++ b/InventoryApp/InventoryApp.Client/AssetStatusPage.xaml.cs
+@@ -19,6 +19,7 @@ public partial class AssetStatusPage : ContentPage
+     private readonly int _assetId;
+     private readonly ObservableCollection<AssetStatusHistoryEntry> _history = new();
+     private readonly ObservableCollection<AssetChangeLogEntry> _changeLog = new();
++    private readonly ObservableCollection<AccessoryItem> _accessories = new();
+     private List<ResponsiblePersonItem> _responsiblePersons = new();
+     private string? _currentResponsibleName;
+ 
+@@ -45,6 +46,7 @@ public partial class AssetStatusPage : ContentPage
+ 
+         HistoryList.ItemsSource = _history;
+         ChangeLogList.ItemsSource = _changeLog;
++        AccessoriesList.ItemsSource = _accessories;
+     }
+ 
+     protected override async void OnAppearing()
+@@ -53,6 +55,24 @@ public partial class AssetStatusPage : ContentPage
+         await LoadHistoryAsync();
+         await LoadResponsiblePersonsAsync();
+         await LoadChangeLogAsync();
++        await LoadAccessoriesAsync();
++    }
++
++    private async Task LoadAccessoriesAsync()
++    {
++        try
++        {
++            var items = await _api.GetAccessoriesAsync(_assetId);
++            _accessories.Clear();
++            foreach (var item in items)
++                _accessories.Add(item);
++            AccessoriesCard.IsVisible = _accessories.Count > 0;
++        }
++        catch (Exception ex)
++        {
++            ErrorLabel.Text = $"Nem sikerült betölteni a kiegészítőket: {ex.Message}";
++            ErrorLabel.IsVisible = true;
++        }
+     }
+ 
+     private async Task LoadChangeLogAsync()
+diff --git a/InventoryApp/InventoryApp.Client/ComparePage.xaml b/InventoryApp/InventoryApp.Client/ComparePage.xaml
+index 4298f9d..c1e0d88 100644
+--- a/InventoryApp/InventoryApp.Client/ComparePage.xaml
++++ b/InventoryApp/InventoryApp.Client/ComparePage.xaml
+@@ -102,6 +102,8 @@
+                                 <Label Text="{Binding Meta}" FontSize="12" TextColor="Gray" />
+                                 <Label Text="{Binding AText}" FontSize="13" />
+                                 <Label Text="{Binding BText}" FontSize="13" />
++                                <Label Text="{Binding AccessorySummary}" FontSize="12" TextColor="Gray"
++                                       IsVisible="{Binding HasAccessorySummary}" />
+                             </VerticalStackLayout>
+                             <Border Grid.Column="1" BackgroundColor="{Binding ChangeColor}" StrokeThickness="0"
+                                     StrokeShape="RoundRectangle 10" Padding="10,3" VerticalOptions="Start">
+diff --git a/InventoryApp/InventoryApp.Client/Models/AccessoryModels.cs b/InventoryApp/InventoryApp.Client/Models/AccessoryModels.cs
+new file mode 100644
+index 0000000..ba5774f
+--- /dev/null
++++ b/InventoryApp/InventoryApp.Client/Models/AccessoryModels.cs
+@@ -0,0 +1,26 @@
++using System;
++
++namespace InventoryApp.Client.Models;
++
++// GET api/assets/{id}/accessories?periodId=.. egy eleme
++public class AccessoryItem
++{
++    public int Id { get; set; }
++    public string Name { get; set; } = string.Empty;
++    public int Quantity { get; set; }
++    public int SubNumber { get; set; }
++
++    // assumed | verified | missing | notScanned
++    public string Status { get; set; } = string.Empty;
++    public DateTime? CheckedAt { get; set; }
++    public int? PeriodId { get; set; }
++
++    public string StatusText => Status switch
++    {
++        "assumed" => "Feltételezett (a fő eszköz beolvasva)",
++        "verified" => "Ellenőrizve - megvan",
++        "missing" => "Ellenőrizve - hiányzik",
++        "notScanned" => "A fő eszköz nincs beolvasva ebben az időszakban",
++        _ => Status
++    };
++}
+diff --git a/InventoryApp/InventoryApp.Client/Models/CompareModels.cs b/InventoryApp/InventoryApp.Client/Models/CompareModels.cs
+index 6b3ce9c..dc3728e 100644
+--- a/InventoryApp/InventoryApp.Client/Models/CompareModels.cs
++++ b/InventoryApp/InventoryApp.Client/Models/CompareModels.cs
+@@ -68,6 +68,7 @@ public class CompareItem
+     public ComparePeriodState A { get; set; } = new();
+     public ComparePeriodState B { get; set; } = new();
+     public string ChangeType { get; set; } = string.Empty;
++    public string? AccessorySummary { get; set; }
+ 
+     // --- Megjelenítéshez ---
+ 
+@@ -76,6 +77,7 @@ public class CompareItem
+     public Color ChangeColor => CompareCategories.ColorOf(ChangeType);
+     public string AText => $"Korábbi: {A.Text}";
+     public string BText => $"Későbbi: {B.Text}";
++    public bool HasAccessorySummary => !string.IsNullOrWhiteSpace(AccessorySummary);
+ 
+     public string Meta
+     {
+diff --git a/InventoryApp/InventoryApp.Client/Models/ScanModels.cs b/InventoryApp/InventoryApp.Client/Models/ScanModels.cs
+index c656d3d..e2201ca 100644
+--- a/InventoryApp/InventoryApp.Client/Models/ScanModels.cs
++++ b/InventoryApp/InventoryApp.Client/Models/ScanModels.cs
+@@ -51,6 +51,7 @@
+         public ScanAssetRef? Asset { get; set; }
+         public int ExpectedQuantity { get; set; }
+         public int ScannedTotal { get; set; }
++        public int AccessoryCount { get; set; }
+     }
+     public class ScanItem
+     {
+diff --git a/InventoryApp/InventoryApp.Client/ScanPage.xaml b/InventoryApp/InventoryApp.Client/ScanPage.xaml
+index b81a56c..debbca5 100644
+--- a/InventoryApp/InventoryApp.Client/ScanPage.xaml
++++ b/InventoryApp/InventoryApp.Client/ScanPage.xaml
+@@ -53,6 +53,8 @@
+                 <Label x:Name="ResultLabel" TextColor="White" FontSize="16" />
+             </Border>
+ 
++            <Button x:Name="AccessoriesButton" IsVisible="False" Clicked="OnAccessoriesClicked" />
++
+             <Label x:Name="StatusLabel" TextColor="Gray" />
+ 
+             <Label x:Name="LiveLabel" TextColor="#1565C0" FontSize="13" IsVisible="False" />
+diff --git a/InventoryApp/InventoryApp.Client/ScanPage.xaml.cs b/InventoryApp/InventoryApp.Client/ScanPage.xaml.cs
+index 1d73c1d..3aabc24 100644
+--- a/InventoryApp/InventoryApp.Client/ScanPage.xaml.cs
++++ b/InventoryApp/InventoryApp.Client/ScanPage.xaml.cs
+@@ -9,6 +9,8 @@ namespace InventoryApp.Client
+         private readonly SoundService _sound;
+         private bool _loading;
+         private int _sessionScans;
++        private int? _lastAssetId;
++        private string? _lastAssetName;
+ 
+         private ZoneItem? Zone => ZonePicker.SelectedItem as ZoneItem;
+         private RoomItem? Room => RoomPicker.SelectedItem as RoomItem;
+@@ -182,15 +184,18 @@ namespace InventoryApp.Client
+                             ShowResult($"✔ {r.Asset?.Name} – beolvasva ({r.ScannedTotal}/{r.ExpectedQuantity})", "#2E7D32");
+                             _sound.Play(ScanSound.Success);
+                         }
++                        UpdateAccessoriesButton(r);
+                         break;
+                     case "OtherZone":
+                         _sessionScans++;
+                         ShowResult($"⚠ {r.Asset?.Name} másik körzet eszköze – elmentve, megjelölve", "#EF6C00");
+                         _sound.Play(ScanSound.Warning);
++                        UpdateAccessoriesButton(r);
+                         break;
+                     default:
+                         ShowResult($"✖ {r.Message}", "#C62828");
+                         _sound.Play(ScanSound.Error);
++                        AccessoriesButton.IsVisible = false;
+                         break;
+                 }
+                 StatusLabel.Text = $"Ebben a munkamenetben: {_sessionScans} sikeres beolvasás";
+@@ -199,6 +204,7 @@ namespace InventoryApp.Client
+             {
+                 ShowResult($"✖ A szerver nem érhető el: {ex.Message}", "#C62828");
+                 _sound.Play(ScanSound.Error);
++                AccessoriesButton.IsVisible = false;
+             }
+ 
+             CodeEntry.Text = "";
+@@ -227,5 +233,28 @@ namespace InventoryApp.Client
+             ResultCard.BackgroundColor = Color.FromArgb(colorHex);
+             ResultCard.IsVisible = true;
+         }
++
++        private void UpdateAccessoriesButton(ScanResponse r)
++        {
++            if (r.Asset is null || r.AccessoryCount <= 0)
++            {
++                AccessoriesButton.IsVisible = false;
++                return;
++            }
++
++            _lastAssetId = r.Asset.Id;
++            _lastAssetName = r.Asset.Name;
++            AccessoriesButton.Text = $"Tartozékok ({r.AccessoryCount})";
++            AccessoriesButton.IsVisible = true;
++        }
++
++        private async void OnAccessoriesClicked(object? sender, EventArgs e)
++        {
++            if (_lastAssetId is null || Zone?.OpenPeriodId is null)
++                return;
++
++            var page = new AccessoryCheckPage(_api, _lastAssetId.Value, _lastAssetName ?? "", Zone.OpenPeriodId.Value);
++            await Navigation.PushModalAsync(page);
++        }
+     }
+ }
+\ No newline at end of file
+diff --git a/InventoryApp/InventoryApp.Client/Services/ApiService.cs b/InventoryApp/InventoryApp.Client/Services/ApiService.cs
+index ee26d19..44662db 100644
+--- a/InventoryApp/InventoryApp.Client/Services/ApiService.cs
++++ b/InventoryApp/InventoryApp.Client/Services/ApiService.cs
+@@ -356,4 +356,21 @@ public class ApiService
+     // GET api/assets/{id}/change-log
+     public async Task<List<AssetChangeLogEntry>> GetAssetChangeLogAsync(int assetId)
+         => await _http.GetFromJsonAsync<List<AssetChangeLogEntry>>($"api/assets/{assetId}/change-log") ?? new();
++
++    // --- Kiegészítők közvetlen ellenőrzése ---
++
++    // GET api/assets/{id}/accessories?periodId=..
++    public async Task<List<AccessoryItem>> GetAccessoriesAsync(int assetId, int? periodId = null)
++    {
++        var url = $"api/assets/{assetId}/accessories" + (periodId is int p ? $"?periodId={p}" : "");
++        return await _http.GetFromJsonAsync<List<AccessoryItem>>(url) ?? new();
++    }
++
++    // PUT api/assets/{id}/accessories/{accessoryId}/check
++    public async Task<(bool Ok, string? Error)> CheckAccessoryAsync(int assetId, int accessoryId, int periodId, string status)
++    {
++        using var resp = await _http.PutAsJsonAsync($"api/assets/{assetId}/accessories/{accessoryId}/check",
++            new { periodId, status });
++        return await ReadResultAsync(resp);
++    }
+ }
+\ No newline at end of file
+diff --git a/InventoryApp/InventoryApp/Controllers/AssetsController.cs b/InventoryApp/InventoryApp/Controllers/AssetsController.cs
+index 950283f..02df002 100644
+--- a/InventoryApp/InventoryApp/Controllers/AssetsController.cs
++++ b/InventoryApp/InventoryApp/Controllers/AssetsController.cs
+@@ -467,6 +467,117 @@ namespace InventoryApp.Controllers
+             return Ok(log);
+         }
+ 
++        public class AccessoryCheckRequest
++        {
++            public int PeriodId { get; set; }
++            public string Status { get; set; } = string.Empty;
++        }
++
++        private static readonly string[] ValidAccessoryStatuses = { "verified", "missing" };
++
++        // GET /api/assets/5/accessories?periodId=..
++        // Ha periodId nincs megadva, az eszkoz sajat zonajanak eppen nyitott idoszakat nezi.
++        [HttpGet("{id:int}/accessories")]
++        public async Task<IActionResult> GetAccessories(int id, [FromQuery] int? periodId)
++        {
++            var asset = await _db.Assets.FirstOrDefaultAsync(a => a.Id == id);
++            if (asset is null) return NotFound();
++
++            var accessories = await _db.Accessories
++                .Where(ac => ac.AssetId == id)
++                .ToListAsync();
++
++            // Megadott periodId hianyaban: az eszkoz sajat zonajanak nyitott idoszaka,
++            // vagy ha nincs ilyen, a legutobbi (legujabb kezdetu) idoszak.
++            var effectivePeriodId = periodId ?? await _db.InventoryPeriods
++                .Where(p => p.InventoryZoneId == asset.InventoryZoneId)
++                .OrderByDescending(p => p.Status == "open" ? 1 : 0)
++                .ThenByDescending(p => p.StartDate)
++                .Select(p => (int?)p.Id)
++                .FirstOrDefaultAsync();
++
++            var mainScanned = effectivePeriodId is not null &&
++                await _db.Scans.AnyAsync(s => s.AssetId == id && s.InventoryPeriodId == effectivePeriodId);
++
++            var accessoryIds = accessories.Select(ac => ac.Id).ToList();
++            var checks = effectivePeriodId is null
++                ? new List<AccessoryCheck>()
++                : await _db.AccessoryChecks
++                    .Where(c => accessoryIds.Contains(c.AccessoryId) && c.InventoryPeriodId == effectivePeriodId)
++                    .ToListAsync();
++
++            var result = accessories.Select(ac =>
++            {
++                var check = checks.FirstOrDefault(c => c.AccessoryId == ac.Id);
++                var status = check is not null
++                    ? check.Status
++                    : mainScanned ? "assumed" : "notScanned";
++
++                return new
++                {
++                    ac.Id,
++                    ac.Name,
++                    ac.Quantity,
++                    ac.SubNumber,
++                    Status = status,
++                    check?.CheckedAt,
++                    PeriodId = effectivePeriodId
++                };
++            }).ToList();
++
++            return Ok(result);
++        }
++
++        // PUT /api/assets/5/accessories/7/check
++        // Egy kiegeszito kozvetlen ellenorzesenek rogzitese (upsert) - admin es leltarozo,
++        // csak nyitott idoszakra.
++        [HttpPut("{id:int}/accessories/{accessoryId:int}/check")]
++        [Authorize(Roles = Roles.Admin + "," + Roles.Leltarozo)]
++        public async Task<IActionResult> CheckAccessory(int id, int accessoryId, [FromBody] AccessoryCheckRequest req)
++        {
++            var status = req.Status?.Trim().ToLowerInvariant() ?? "";
++            if (!ValidAccessoryStatuses.Contains(status))
++                return BadRequest(new { message = $"Érvénytelen állapot: '{req.Status}'." });
++
++            var accessory = await _db.Accessories.FirstOrDefaultAsync(ac => ac.Id == accessoryId && ac.AssetId == id);
++            if (accessory is null) return NotFound();
++
++            var period = await _db.InventoryPeriods.FirstOrDefaultAsync(p => p.Id == req.PeriodId);
++            if (period is null)
++                return BadRequest(new { message = "Nincs ilyen leltári időszak." });
++            if (period.Status != "open")
++                return BadRequest(new { message = "Csak nyitott leltári időszakra rögzíthető ellenőrzés." });
++
++            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
++            int? userId = int.TryParse(userIdClaim, out var uid) ? uid : null;
++            var now = DateTime.UtcNow;
++
++            var existing = await _db.AccessoryChecks
++                .FirstOrDefaultAsync(c => c.AccessoryId == accessoryId && c.InventoryPeriodId == req.PeriodId);
++
++            if (existing is null)
++            {
++                _db.AccessoryChecks.Add(new AccessoryCheck
++                {
++                    AccessoryId = accessoryId,
++                    InventoryPeriodId = req.PeriodId,
++                    Status = status,
++                    CheckedAt = now,
++                    CheckedByUserId = userId
++                });
++            }
++            else
++            {
++                existing.Status = status;
++                existing.CheckedAt = now;
++                existing.CheckedByUserId = userId;
++            }
++
++            await _db.SaveChangesAsync();
++
++            return Ok(new { accessory.Id, Status = status, CheckedAt = now });
++        }
++
+         // --- Segedmetodusok ---
+ 
+         private IQueryable<Asset> LoadAssetQuery() =>
+diff --git a/InventoryApp/InventoryApp/Controllers/ReportsController.cs b/InventoryApp/InventoryApp/Controllers/ReportsController.cs
+index 92ea814..f0c0ee5 100644
+--- a/InventoryApp/InventoryApp/Controllers/ReportsController.cs
++++ b/InventoryApp/InventoryApp/Controllers/ReportsController.cs
+@@ -111,6 +111,39 @@ namespace InventoryApp.Controllers
+ 
+             var empty = new ComparePeriodState(0, new List<string>(), false);
+ 
++            // Kiegeszitok allapota a kesobbi (B) idoszakra - csak azoknak az
++            // eszkozoknek, amelyeknek egyaltalan van kiegeszitoje.
++            var assetIds = assets.Select(x => x.Id).ToList();
++            var accessories = await _db.Accessories.AsNoTracking()
++                .Where(ac => assetIds.Contains(ac.AssetId))
++                .Select(ac => new { ac.Id, ac.AssetId })
++                .ToListAsync();
++            var accessoryIds = accessories.Select(ac => ac.Id).ToList();
++            var checksInB = await _db.AccessoryChecks.AsNoTracking()
++                .Where(c => accessoryIds.Contains(c.AccessoryId) && c.InventoryPeriodId == b.Id)
++                .ToListAsync();
++            var scannedInB = new HashSet<int>(
++                scans.Where(s => s.InventoryPeriodId == b.Id).Select(s => s.AssetId));
++
++            string? AccessorySummary(int assetId)
++            {
++                var own = accessories.Where(ac => ac.AssetId == assetId).ToList();
++                if (own.Count == 0) return null;
++
++                int verified = 0, missing = 0, assumed = 0, notScanned = 0;
++                foreach (var ac in own)
++                {
++                    var check = checksInB.FirstOrDefault(c => c.AccessoryId == ac.Id);
++                    if (check?.Status == "verified") verified++;
++                    else if (check?.Status == "missing") missing++;
++                    else if (scannedInB.Contains(assetId)) assumed++;
++                    else notScanned++;
++                }
++
++                return $"Tartozékok ({own.Count}): {verified} ellenőrizve, {missing} hiányzik, " +
++                       $"{assumed} feltételezett, {notScanned} nincs beolvasva";
++            }
++
+             var items = assets
+                 .Select(x =>
+                 {
+@@ -119,7 +152,7 @@ namespace InventoryApp.Controllers
+                     return new CompareItemDto(
+                         x.Id, x.SourceId, x.Name, x.InventoryNumber, x.Type, x.Status,
+                         x.ExpectedQuantity, x.InventoryZoneId == zone.Id,
+-                        stateA, stateB, Classify(stateA, stateB));
++                        stateA, stateB, Classify(stateA, stateB), AccessorySummary(x.Id));
+                 })
+                 // a legfontosabb változások elöl
+                 .OrderBy(i => ChangeOrder(i.ChangeType))
+diff --git a/InventoryApp/InventoryApp/Controllers/ScansController.cs b/InventoryApp/InventoryApp/Controllers/ScansController.cs
+index a47cd91..327757c 100644
+--- a/InventoryApp/InventoryApp/Controllers/ScansController.cs
++++ b/InventoryApp/InventoryApp/Controllers/ScansController.cs
+@@ -120,6 +120,8 @@ namespace InventoryApp.Controllers
+                 .Where(s => s.AssetId == asset.Id && s.InventoryPeriodId == period.Id)
+                 .SumAsync(s => s.ScannedQuantity);
+ 
++            var accessoryCount = await _db.Accessories.CountAsync(ac => ac.AssetId == asset.Id);
++
+             // élő értesítés a klienseknek
+             var item = await _db.Scans.Where(s => s.Id == scan.Id).Select(ToListItem).FirstAsync();
+             await _hub.Clients.All.SendAsync(InventoryHub.ScanCreated, item);
+@@ -130,7 +132,8 @@ namespace InventoryApp.Controllers
+                 scanId = scan.Id,
+                 asset = new { asset.Id, asset.Name },
+                 expectedQuantity = asset.ExpectedQuantity,
+-                scannedTotal
++                scannedTotal,
++                accessoryCount
+             });
+         }
+         // Az összes beolvasás, opcionális szűrőkkel (legújabb elöl)
+diff --git a/InventoryApp/InventoryApp/Data/AppDbContext.cs b/InventoryApp/InventoryApp/Data/AppDbContext.cs
+index c898235..504fe14 100644
+--- a/InventoryApp/InventoryApp/Data/AppDbContext.cs
++++ b/InventoryApp/InventoryApp/Data/AppDbContext.cs
+@@ -19,6 +19,7 @@ namespace InventoryApp.Data
+         public DbSet<User> Users => Set<User>();
+         public DbSet<AssetStatusHistory> AssetStatusHistories => Set<AssetStatusHistory>();
+         public DbSet<AssetChangeLog> AssetChangeLogs => Set<AssetChangeLog>();
++        public DbSet<AccessoryCheck> AccessoryChecks => Set<AccessoryCheck>();
+ 
+         protected override void OnModelCreating(ModelBuilder modelBuilder)
+         {
+@@ -44,6 +45,11 @@ namespace InventoryApp.Data
+                 .HasIndex(u => u.Username)
+                 .IsUnique();
+ 
++            // Egy kiegeszitonek idoszakonkent csak egy ellenorzese lehet (upsert erre epul)
++            modelBuilder.Entity<AccessoryCheck>()
++                .HasIndex(c => new { c.AccessoryId, c.InventoryPeriodId })
++                .IsUnique();
++
+             // Keep decimal precision explicit for the financial fields
+             modelBuilder.Entity<Asset>()
+                 .Property(a => a.PurchaseValue)
+diff --git a/InventoryApp/InventoryApp/Dtos/ReportDtos.cs b/InventoryApp/InventoryApp/Dtos/ReportDtos.cs
+index e4e990f..5838a85 100644
+--- a/InventoryApp/InventoryApp/Dtos/ReportDtos.cs
++++ b/InventoryApp/InventoryApp/Dtos/ReportDtos.cs
+@@ -43,7 +43,8 @@ namespace InventoryApp.Dtos
+         bool BelongsToZone,
+         ComparePeriodState A,
+         ComparePeriodState B,
+-        string ChangeType);
++        string ChangeType,
++        string? AccessorySummary);
+ 
+     public record CompareSummaryDto(
+         int Total,
+diff --git a/InventoryApp/InventoryApp/Entities/AccessoryCheck.cs b/InventoryApp/InventoryApp/Entities/AccessoryCheck.cs
+new file mode 100644
+index 0000000..210a27b
+--- /dev/null
++++ b/InventoryApp/InventoryApp/Entities/AccessoryCheck.cs
+@@ -0,0 +1,30 @@
++using System;
++
++namespace InventoryApp.Entities
++{
++    // Egy kiegeszito kozvetlen ellenorzesenek allapota egy adott leltari
++    // idoszakban. Idoszakonkent ertendo (nem az eszkozhoz van kotve, mint
++    // az Accessory.VerifiedDirectly), ezert uj idoszakban ujra kell kezdeni,
++    // a korabbi idoszakok rekordja viszont megmarad.
++    public class AccessoryCheck
++    {
++        public int Id { get; set; }
++
++        public int AccessoryId { get; set; }
++        public Accessory? Accessory { get; set; }
++
++        public int InventoryPeriodId { get; set; }
++        public InventoryPeriod? InventoryPeriod { get; set; }
++
++        // verified = kozvetlenul ellenorizve, megvan; missing = kozvetlenul ellenorizve, hianyzik
++        public string Status { get; set; } = string.Empty;
++
++        public DateTime CheckedAt { get; set; } = DateTime.UtcNow;
++
++        public int? CheckedByUserId { get; set; }
++        public User? CheckedByUser { get; set; }
++
++        public int? RoomId { get; set; }
++        public Room? Room { get; set; }
++    }
++}

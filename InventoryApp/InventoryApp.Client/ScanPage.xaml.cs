@@ -9,6 +9,8 @@ namespace InventoryApp.Client
         private readonly SoundService _sound;
         private bool _loading;
         private int _sessionScans;
+        private int? _lastAssetId;
+        private string? _lastAssetName;
 
         private ZoneItem? Zone => ZonePicker.SelectedItem as ZoneItem;
         private RoomItem? Room => RoomPicker.SelectedItem as RoomItem;
@@ -182,15 +184,18 @@ namespace InventoryApp.Client
                             ShowResult($"✔ {r.Asset?.Name} – beolvasva ({r.ScannedTotal}/{r.ExpectedQuantity})", "#2E7D32");
                             _sound.Play(ScanSound.Success);
                         }
+                        UpdateAccessoriesButton(r);
                         break;
                     case "OtherZone":
                         _sessionScans++;
                         ShowResult($"⚠ {r.Asset?.Name} másik körzet eszköze – elmentve, megjelölve", "#EF6C00");
                         _sound.Play(ScanSound.Warning);
+                        UpdateAccessoriesButton(r);
                         break;
                     default:
                         ShowResult($"✖ {r.Message}", "#C62828");
                         _sound.Play(ScanSound.Error);
+                        AccessoriesButton.IsVisible = false;
                         break;
                 }
                 StatusLabel.Text = $"Ebben a munkamenetben: {_sessionScans} sikeres beolvasás";
@@ -199,6 +204,7 @@ namespace InventoryApp.Client
             {
                 ShowResult($"✖ A szerver nem érhető el: {ex.Message}", "#C62828");
                 _sound.Play(ScanSound.Error);
+                AccessoriesButton.IsVisible = false;
             }
 
             CodeEntry.Text = "";
@@ -226,6 +232,29 @@ namespace InventoryApp.Client
             ResultLabel.Text = text;
             ResultCard.BackgroundColor = Color.FromArgb(colorHex);
             ResultCard.IsVisible = true;
+        }
+
+        private void UpdateAccessoriesButton(ScanResponse r)
+        {
+            if (r.Asset is null || r.AccessoryCount <= 0)
+            {
+                AccessoriesButton.IsVisible = false;
+                return;
+            }
+
+            _lastAssetId = r.Asset.Id;
+            _lastAssetName = r.Asset.Name;
+            AccessoriesButton.Text = $"Tartozékok ({r.AccessoryCount})";
+            AccessoriesButton.IsVisible = true;
+        }
+
+        private async void OnAccessoriesClicked(object? sender, EventArgs e)
+        {
+            if (_lastAssetId is null || Zone?.OpenPeriodId is null)
+                return;
+
+            var page = new AccessoryCheckPage(_api, _lastAssetId.Value, _lastAssetName ?? "", Zone.OpenPeriodId.Value);
+            await Navigation.PushModalAsync(page);
         }
     }
 }

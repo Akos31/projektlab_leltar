@@ -102,6 +102,8 @@
                                 <Label Text="{Binding Meta}" FontSize="12" TextColor="Gray" />
                                 <Label Text="{Binding AText}" FontSize="13" />
                                 <Label Text="{Binding BText}" FontSize="13" />
+                                <Label Text="{Binding AccessorySummary}" FontSize="12" TextColor="Gray"
+                                       IsVisible="{Binding HasAccessorySummary}" />
                             </VerticalStackLayout>
                             <Border Grid.Column="1" BackgroundColor="{Binding ChangeColor}" StrokeThickness="0"
                                     StrokeShape="RoundRectangle 10" Padding="10,3" VerticalOptions="Start">

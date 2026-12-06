@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage
+    x:Class="InventoryApp.Client.AccessoryCheckPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:models="clr-namespace:InventoryApp.Client.Models"
+    Title="Tartozékok"
+    BackgroundColor="{AppThemeBinding Light=#F3F4F6, Dark=#181818}">
+
+    <ContentPage.Resources>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark=#262626}" />
+            <Setter Property="Stroke" Value="{AppThemeBinding Light=#E5E7EB, Dark=#333333}" />
+            <Setter Property="StrokeThickness" Value="1" />
+        </Style>
+        <Style x:Key="Muted" TargetType="Label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light=#6B7280, Dark=#9CA3AF}" />
+        </Style>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,12" Spacing="12" MaximumWidthRequest="720">
+
+            <Label x:Name="HeaderLabel" FontSize="16" FontFamily="OpenSansSemibold" />
+            <Label x:Name="ErrorLabel" TextColor="#B91C1C" IsVisible="False" />
+
+            <CollectionView x:Name="AccessoryList">
+                <CollectionView.EmptyView>
+                    <Label Text="Nincs tartozék ehhez az eszközhöz." Style="{StaticResource Muted}" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:AccessoryItem">
+                        <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 12" Padding="14,12" Margin="0,0,0,8">
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="{Binding Name}" FontSize="16" FontFamily="OpenSansSemibold" />
+                                <Label Text="{Binding Quantity, StringFormat='Mennyiség: {0} db'}" Style="{StaticResource Muted}" />
+                                <Label Text="{Binding StatusText}" Style="{StaticResource Muted}" />
+                                <HorizontalStackLayout Spacing="8">
+                                    <Button Text="Megvan" Clicked="OnVerifiedClicked"
+                                            BackgroundColor="#2E7D32" TextColor="White" />
+                                    <Button Text="Hiányzik" Clicked="OnMissingClicked"
+                                            BackgroundColor="Transparent" BorderWidth="1"
+                                            BorderColor="#C62828" TextColor="#C62828" />
+                                </HorizontalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <Button Text="Bezárás" Clicked="OnCloseClicked"
+                    BackgroundColor="Transparent"
+                    BorderWidth="1"
+                    BorderColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                    TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

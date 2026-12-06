@@ -1,0 +1,457 @@
+diff --git a/InventoryApp/InventoryApp.Client/AssetStatusPage.xaml b/InventoryApp/InventoryApp.Client/AssetStatusPage.xaml
+index d33203d..d943612 100644
+--- a/InventoryApp/InventoryApp.Client/AssetStatusPage.xaml
++++ b/InventoryApp/InventoryApp.Client/AssetStatusPage.xaml
+@@ -26,6 +26,10 @@
+                 <VerticalStackLayout Spacing="12">
+                     <Label x:Name="AssetNameLabel" FontSize="18" FontFamily="OpenSansSemibold" />
+                     <Label x:Name="CurrentStatusLabel" Style="{StaticResource Muted}" />
++                    <Button Text="Helytörténet" Clicked="OnLocationHistoryClicked"
++                            BackgroundColor="Transparent" BorderWidth="1"
++                            BorderColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
++                            TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+ 
+                     <VerticalStackLayout x:Name="EditPanel" Spacing="6">
+                         <Label Text="ÚJ ÁLLAPOT" FontSize="12" FontFamily="OpenSansSemibold" />
+diff --git a/InventoryApp/InventoryApp.Client/AssetStatusPage.xaml.cs b/InventoryApp/InventoryApp.Client/AssetStatusPage.xaml.cs
+index 41bdc9e..c32c794 100644
+--- a/InventoryApp/InventoryApp.Client/AssetStatusPage.xaml.cs
++++ b/InventoryApp/InventoryApp.Client/AssetStatusPage.xaml.cs
+@@ -204,5 +204,11 @@ public partial class AssetStatusPage : ContentPage
+             ErrorLabel.IsVisible = true;
+         }
+     }
++    private async void OnLocationHistoryClicked(object sender, EventArgs e)
++    {
++        var page = new LocationHistoryPage(_api, _assetId, AssetNameLabel.Text);
++        await Navigation.PushModalAsync(page);
++    }
++
+     private async void OnCloseClicked(object sender, EventArgs e) => await Navigation.PopModalAsync();
+ }
+\ No newline at end of file
+diff --git a/InventoryApp/InventoryApp.Client/AssetsPage.xaml b/InventoryApp/InventoryApp.Client/AssetsPage.xaml
+index 72d1f90..4ebac15 100644
+--- a/InventoryApp/InventoryApp.Client/AssetsPage.xaml
++++ b/InventoryApp/InventoryApp.Client/AssetsPage.xaml
+@@ -280,6 +280,10 @@
+                                             IsVisible="{Binding HasResponsiblePerson}">
+                                         <Label Text="{Binding ResponsibleText}" Style="{StaticResource ChipText}" />
+                                     </Border>
++                                    <Border Style="{StaticResource Chip}" StrokeShape="RoundRectangle 6"
++                                            IsVisible="{Binding HasLastKnownLocation}">
++                                        <Label Text="{Binding LastKnownLocationText}" Style="{StaticResource ChipText}" />
++                                    </Border>
+                                 </HorizontalStackLayout>
+ 
+                                 <!-- Leltározási állapot -->
+diff --git a/InventoryApp/InventoryApp.Client/LocationHistoryPage.xaml b/InventoryApp/InventoryApp.Client/LocationHistoryPage.xaml
+new file mode 100644
+index 0000000..697bf99
+--- /dev/null
++++ b/InventoryApp/InventoryApp.Client/LocationHistoryPage.xaml
+@@ -0,0 +1,54 @@
++<?xml version="1.0" encoding="UTF-8" ?>
++<ContentPage
++    x:Class="InventoryApp.Client.LocationHistoryPage"
++    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
++    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
++    xmlns:models="clr-namespace:InventoryApp.Client.Models"
++    Title="Helytörténet"
++    BackgroundColor="{AppThemeBinding Light=#F3F4F6, Dark=#181818}">
++
++    <ContentPage.Resources>
++        <Style x:Key="Card" TargetType="Border">
++            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark=#262626}" />
++            <Setter Property="Stroke" Value="{AppThemeBinding Light=#E5E7EB, Dark=#333333}" />
++            <Setter Property="StrokeThickness" Value="1" />
++        </Style>
++        <Style x:Key="Muted" TargetType="Label">
++            <Setter Property="FontSize" Value="13" />
++            <Setter Property="TextColor" Value="{AppThemeBinding Light=#6B7280, Dark=#9CA3AF}" />
++        </Style>
++    </ContentPage.Resources>
++
++    <Grid Padding="16,12" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="12" MaximumWidthRequest="720" HorizontalOptions="Center">
++
++        <Label x:Name="HeaderLabel" Grid.Row="0" FontSize="16" FontFamily="OpenSansSemibold" />
++
++        <CollectionView x:Name="HistoryList" Grid.Row="1" IsGrouped="True">
++            <CollectionView.EmptyView>
++                <Label Text="Még nem olvasták be." Style="{StaticResource Muted}" HorizontalOptions="Center" Margin="0,24" />
++            </CollectionView.EmptyView>
++            <CollectionView.GroupHeaderTemplate>
++                <DataTemplate x:DataType="models:LocationHistoryPeriodGroup">
++                    <Label Text="{Binding HeaderText}" FontFamily="OpenSansSemibold" FontSize="14"
++                           Padding="0,10,0,4" TextColor="{AppThemeBinding Light=#374151, Dark=#D1D5DB}" />
++                </DataTemplate>
++            </CollectionView.GroupHeaderTemplate>
++            <CollectionView.ItemTemplate>
++                <DataTemplate x:DataType="models:LocationHistoryEntry">
++                    <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 10" Padding="12" Margin="0,0,0,6">
++                        <Label Text="{Binding Detail}" />
++                    </Border>
++                </DataTemplate>
++            </CollectionView.ItemTemplate>
++        </CollectionView>
++
++        <Label x:Name="ErrorLabel" Grid.Row="2" TextColor="#B91C1C" IsVisible="False" />
++
++        <Button Grid.Row="3" Text="Bezárás" Clicked="OnCloseClicked"
++                BackgroundColor="Transparent"
++                BorderWidth="1"
++                BorderColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
++                TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
++
++    </Grid>
++</ContentPage>
+diff --git a/InventoryApp/InventoryApp.Client/LocationHistoryPage.xaml.cs b/InventoryApp/InventoryApp.Client/LocationHistoryPage.xaml.cs
+new file mode 100644
+index 0000000..3a7d90d
+--- /dev/null
++++ b/InventoryApp/InventoryApp.Client/LocationHistoryPage.xaml.cs
+@@ -0,0 +1,46 @@
++using System.Collections.ObjectModel;
++using InventoryApp.Client.Models;
++using InventoryApp.Client.Services;
++
++namespace InventoryApp.Client;
++
++public partial class LocationHistoryPage : ContentPage
++{
++    private readonly ApiService _api;
++    private readonly int _assetId;
++    private readonly ObservableCollection<LocationHistoryPeriodGroup> _groups = new();
++
++    public LocationHistoryPage(ApiService api, int assetId, string assetName)
++    {
++        InitializeComponent();
++        _api = api;
++        _assetId = assetId;
++
++        HeaderLabel.Text = assetName;
++        HistoryList.ItemsSource = _groups;
++    }
++
++    protected override async void OnAppearing()
++    {
++        base.OnAppearing();
++        await LoadAsync();
++    }
++
++    private async Task LoadAsync()
++    {
++        try
++        {
++            var periods = await _api.GetLocationHistoryAsync(_assetId);
++            _groups.Clear();
++            foreach (var period in periods)
++                _groups.Add(new LocationHistoryPeriodGroup(period));
++        }
++        catch (Exception ex)
++        {
++            ErrorLabel.Text = $"Nem sikerült betölteni a helytörténetet: {ex.Message}";
++            ErrorLabel.IsVisible = true;
++        }
++    }
++
++    private async void OnCloseClicked(object sender, EventArgs e) => await Navigation.PopModalAsync();
++}
+diff --git a/InventoryApp/InventoryApp.Client/Models/AssetEditModels.cs b/InventoryApp/InventoryApp.Client/Models/AssetEditModels.cs
+index 9df9aa6..7e16cf8 100644
+--- a/InventoryApp/InventoryApp.Client/Models/AssetEditModels.cs
++++ b/InventoryApp/InventoryApp.Client/Models/AssetEditModels.cs
+@@ -29,6 +29,9 @@ public class AssetDetail
+     public string? Type { get; set; }
+     public string? Zone { get; set; }
+     public string? ResponsiblePersonName { get; set; }
++    public string? LastKnownRoom { get; set; }
++    public string? LastKnownZoneCode { get; set; }
++    public DateTime? LastKnownLocationAt { get; set; }
+     public string? InventoryNumber { get; set; }
+     public List<AssetCodeItem> Codes { get; set; } = new();
+ }
+diff --git a/InventoryApp/InventoryApp.Client/Models/AssetSummary.cs b/InventoryApp/InventoryApp.Client/Models/AssetSummary.cs
+index d14a37d..bac1160 100644
+--- a/InventoryApp/InventoryApp.Client/Models/AssetSummary.cs
++++ b/InventoryApp/InventoryApp.Client/Models/AssetSummary.cs
+@@ -24,6 +24,16 @@ public class AssetSummary : INotifyPropertyChanged
+     // A tényleges jogosultságot a szerver érvényesíti.
+     public bool CanEdit { get; set; }
+ 
++    public string? LastKnownRoom { get; set; }
++    public string? LastKnownZoneCode { get; set; }
++    public DateTime? LastKnownLocationAt { get; set; }
++
++    public bool HasLastKnownLocation => !string.IsNullOrWhiteSpace(LastKnownRoom);
++
++    public string LastKnownLocationText => HasLastKnownLocation
++        ? $"Utoljára: {LastKnownZoneCode} / {LastKnownRoom} ({LastKnownLocationAt!.Value.ToLocalTime():yyyy.MM.dd})"
++        : string.Empty;
++
+     // --- Megjelenítéshez számolt mezők (a szerver nem küldi) ---
+ 
+     public string DisplayType => ToDisplayType(Type);
+diff --git a/InventoryApp/InventoryApp.Client/Models/LocationHistoryModels.cs b/InventoryApp/InventoryApp.Client/Models/LocationHistoryModels.cs
+new file mode 100644
+index 0000000..d46a839
+--- /dev/null
++++ b/InventoryApp/InventoryApp.Client/Models/LocationHistoryModels.cs
+@@ -0,0 +1,46 @@
++using System;
++using System.Collections.Generic;
++
++namespace InventoryApp.Client.Models;
++
++// Egy beolvasas a hely-elozmenyben
++public class LocationHistoryEntry
++{
++    public int ScanId { get; set; }
++    public string RoomNumber { get; set; } = string.Empty;
++    public int Quantity { get; set; }
++    public DateTime Timestamp { get; set; }
++    public string? UserName { get; set; }
++    public bool IsOtherZone { get; set; }
++
++    public string Detail =>
++        $"{RoomNumber} · {Quantity} db · {Timestamp.ToLocalTime():yyyy.MM.dd HH:mm:ss}" +
++        (string.IsNullOrWhiteSpace(UserName) ? "" : $" · {UserName}") +
++        (IsOtherZone ? " · ⚠ másik körzet eszköze" : "");
++}
++
++// GET api/assets/{id}/location-history egy idoszak-csoportja (ahogy a szerver kuldi)
++public class LocationHistoryPeriodItem
++{
++    public int PeriodId { get; set; }
++    public string ZoneCode { get; set; } = string.Empty;
++    public DateTime PeriodStartDate { get; set; }
++    public DateTime? PeriodEndDate { get; set; }
++    public string PeriodStatus { get; set; } = string.Empty;
++    public List<LocationHistoryEntry> Scans { get; set; } = new();
++}
++
++// A CollectionView csoportos megjelenitesehez: maga is a beolvasasok listaja,
++// plusz egy fejlec-szoveg.
++public class LocationHistoryPeriodGroup : List<LocationHistoryEntry>
++{
++    public string HeaderText { get; }
++
++    public LocationHistoryPeriodGroup(LocationHistoryPeriodItem source) : base(source.Scans)
++    {
++        var range = source.PeriodEndDate is DateTime end
++            ? $"{source.PeriodStartDate.ToLocalTime():yyyy.MM.dd} – {end.ToLocalTime():yyyy.MM.dd}"
++            : $"{source.PeriodStartDate.ToLocalTime():yyyy.MM.dd} – nyitott";
++        HeaderText = $"#{source.PeriodId} · Zóna {source.ZoneCode} · {range}";
++    }
++}
+diff --git a/InventoryApp/InventoryApp.Client/Services/ApiService.cs b/InventoryApp/InventoryApp.Client/Services/ApiService.cs
+index 44662db..a7f503f 100644
+--- a/InventoryApp/InventoryApp.Client/Services/ApiService.cs
++++ b/InventoryApp/InventoryApp.Client/Services/ApiService.cs
+@@ -373,4 +373,8 @@ public class ApiService
+             new { periodId, status });
+         return await ReadResultAsync(resp);
+     }
++
++    // GET api/assets/{id}/location-history
++    public async Task<List<LocationHistoryPeriodItem>> GetLocationHistoryAsync(int assetId)
++        => await _http.GetFromJsonAsync<List<LocationHistoryPeriodItem>>($"api/assets/{assetId}/location-history") ?? new();
+ }
+\ No newline at end of file
+diff --git a/InventoryApp/InventoryApp/Controllers/AssetsController.cs b/InventoryApp/InventoryApp/Controllers/AssetsController.cs
+index 02df002..72701a5 100644
+--- a/InventoryApp/InventoryApp/Controllers/AssetsController.cs
++++ b/InventoryApp/InventoryApp/Controllers/AssetsController.cs
+@@ -1,4 +1,5 @@
+ ﻿using InventoryApp.Data;
++using InventoryApp.Dtos;
+ using InventoryApp.Entities;
+ using InventoryApp.Services;
+ using Microsoft.AspNetCore.Mvc;
+@@ -93,7 +94,19 @@ namespace InventoryApp.Controllers
+                         .Sum(s => (int?)s.ScannedQuantity) ?? 0,
+                     HasWrongZoneScan = a.Scans.Any(s => s.InventoryPeriod.Status == "open" && s.IsOtherZone),
+                     AccessoryCount = a.Accessories.Count,
+-                    ResponsiblePersonName = a.ResponsiblePerson != null ? a.ResponsiblePerson.Name : null
++                    ResponsiblePersonName = a.ResponsiblePerson != null ? a.ResponsiblePerson.Name : null,
++                    LastKnownRoom = a.Scans
++                        .OrderByDescending(s => s.Timestamp)
++                        .Select(s => s.Room!.RoomNumber)
++                        .FirstOrDefault(),
++                    LastKnownZoneCode = a.Scans
++                        .OrderByDescending(s => s.Timestamp)
++                        .Select(s => s.InventoryZone!.Code)
++                        .FirstOrDefault(),
++                    LastKnownLocationAt = a.Scans
++                        .OrderByDescending(s => s.Timestamp)
++                        .Select(s => (DateTime?)s.Timestamp)
++                        .FirstOrDefault()
+                 })
+                 .ToListAsync();
+ 
+@@ -130,18 +143,19 @@ namespace InventoryApp.Controllers
+         // GET /api/assets/5
+         // ID alapu kereses
+         [HttpGet("{id:int}")]
+-        public IActionResult GetById(int id)
++        public async Task<IActionResult> GetById(int id)
+         {
+             var asset = LoadAssetQuery().FirstOrDefault(a => a.Id == id);
+ 
+             if (asset is null) return NotFound();
+-            return Ok(ToDto(asset));
++            var (room, zoneCode, at) = await GetLastKnownLocationAsync(id);
++            return Ok(ToDto(asset, room, zoneCode, at));
+         }
+ 
+         // GET /api/assets/inventory/3038981
+         // Leltarszam alapu kereses
+         [HttpGet("inventory/{inventoryNumber}")]
+-        public IActionResult GetByInventoryNumber(string inventoryNumber)
++        public async Task<IActionResult> GetByInventoryNumber(string inventoryNumber)
+         {
+             var asset = LoadAssetQuery()
+                 .FirstOrDefault(a => a.Codes.Any(c =>
+@@ -150,7 +164,8 @@ namespace InventoryApp.Controllers
+             if (asset is null)
+                 return NotFound($"No asset found with inventory number '{inventoryNumber}'.");
+ 
+-            return Ok(ToDto(asset));
++            var (room, zoneCode, at) = await GetLastKnownLocationAsync(asset.Id);
++            return Ok(ToDto(asset, room, zoneCode, at));
+         }
+ 
+         public class StatusUpdateRequest
+@@ -362,7 +377,7 @@ namespace InventoryApp.Controllers
+             await _db.SaveChangesAsync();
+ 
+             var created = await LoadAssetQuery().FirstAsync(a => a.Id == asset.Id);
+-            return Ok(ToDto(created));
++            return Ok(ToDto(created));   // uj eszkoznek meg nincs beolvasasa, nincs ismert helye
+         }
+ 
+         // PUT /api/assets/5
+@@ -441,7 +456,8 @@ namespace InventoryApp.Controllers
+             await _db.SaveChangesAsync();
+ 
+             var fresh = await LoadAssetQuery().FirstAsync(a => a.Id == id);
+-            return Ok(ToDto(fresh));
++            var (room, zoneCode, at) = await GetLastKnownLocationAsync(id);
++            return Ok(ToDto(fresh, room, zoneCode, at));
+         }
+ 
+         // GET /api/assets/5/change-log
+@@ -578,6 +594,54 @@ namespace InventoryApp.Controllers
+             return Ok(new { accessory.Id, Status = status, CheckedAt = now });
+         }
+ 
++        // GET /api/assets/5/location-history
++        // Az eszkoz beolvasasai idorendben (legujabb elol), leltari idoszakonkent csoportositva.
++        // Minden bejelentkezett szerepkornek elerheto.
++        [HttpGet("{id:int}/location-history")]
++        public async Task<IActionResult> GetLocationHistory(int id)
++        {
++            if (!await _db.Assets.AnyAsync(a => a.Id == id))
++                return NotFound();
++
++            var scans = await _db.Scans.AsNoTracking()
++                .Where(s => s.AssetId == id)
++                .OrderByDescending(s => s.Timestamp)
++                .Select(s => new
++                {
++                    s.Id,
++                    s.InventoryPeriodId,
++                    ZoneCode = s.InventoryZone!.Code,
++                    PeriodStartDate = s.InventoryPeriod!.StartDate,
++                    PeriodEndDate = s.InventoryPeriod.EndDate,
++                    PeriodStatus = s.InventoryPeriod.Status,
++                    RoomNumber = s.Room!.RoomNumber,
++                    s.ScannedQuantity,
++                    s.Timestamp,
++                    s.IsOtherZone,
++                    UserName = s.User != null
++                        ? (string.IsNullOrWhiteSpace(s.User.DisplayName) ? s.User.Username : s.User.DisplayName)
++                        : null
++                })
++                .ToListAsync();
++
++            var periods = scans
++                .GroupBy(s => new { s.InventoryPeriodId, s.ZoneCode, s.PeriodStartDate, s.PeriodEndDate, s.PeriodStatus })
++                .OrderByDescending(g => g.Key.PeriodStartDate)
++                .Select(g => new LocationHistoryPeriodDto(
++                    g.Key.InventoryPeriodId,
++                    g.Key.ZoneCode,
++                    g.Key.PeriodStartDate,
++                    g.Key.PeriodEndDate,
++                    g.Key.PeriodStatus,
++                    g.OrderByDescending(s => s.Timestamp)
++                     .Select(s => new LocationHistoryEntryDto(
++                         s.Id, s.RoomNumber, s.ScannedQuantity, s.Timestamp, s.UserName, s.IsOtherZone))
++                     .ToList()))
++                .ToList();
++
++            return Ok(periods);
++        }
++
+         // --- Segedmetodusok ---
+ 
+         private IQueryable<Asset> LoadAssetQuery() =>
+@@ -589,7 +653,21 @@ namespace InventoryApp.Controllers
+         .Include(a => a.Codes)
+         .Include(a => a.Accessories);
+ 
+-        private static object ToDto(Asset asset) => new
++        // Az eszkoz utolso (legujabb idobelyegu) beolvasasanak helye, zonaja es idopontja.
++        // Nincs kulon tabla, a Scan-ekbol szamolva - ha meg nem olvastak be, mindharom null.
++        private async Task<(string? Room, string? ZoneCode, DateTime? At)> GetLastKnownLocationAsync(int assetId)
++        {
++            var last = await _db.Scans.AsNoTracking()
++                .Where(s => s.AssetId == assetId)
++                .OrderByDescending(s => s.Timestamp)
++                .Select(s => new { RoomNumber = s.Room!.RoomNumber, ZoneCode = s.InventoryZone!.Code, s.Timestamp })
++                .FirstOrDefaultAsync();
++
++            return (last?.RoomNumber, last?.ZoneCode, last?.Timestamp);
++        }
++
++        private static object ToDto(
++            Asset asset, string? lastKnownRoom = null, string? lastKnownZoneCode = null, DateTime? lastKnownLocationAt = null) => new
+         {
+             asset.Id,
+             asset.SourceId,
+@@ -605,6 +683,9 @@ namespace InventoryApp.Controllers
+             Type = asset.AssetType?.Name,
+             Zone = asset.InventoryZone?.Code,
+             ResponsiblePersonName = asset.ResponsiblePerson?.Name,
++            LastKnownRoom = lastKnownRoom,
++            LastKnownZoneCode = lastKnownZoneCode,
++            LastKnownLocationAt = lastKnownLocationAt,
+             InventoryNumber = asset.Codes
+                 .Where(c => c.IsPrimary)
+                 .Select(c => c.CodeValue)
+diff --git a/InventoryApp/InventoryApp/Dtos/LocationHistoryDtos.cs b/InventoryApp/InventoryApp/Dtos/LocationHistoryDtos.cs
+new file mode 100644
+index 0000000..23c68af
+--- /dev/null
++++ b/InventoryApp/InventoryApp/Dtos/LocationHistoryDtos.cs
+@@ -0,0 +1,20 @@
++namespace InventoryApp.Dtos
++{
++    // Egy beolvasas egy eszkoz hely-elozmenyeben
++    public record LocationHistoryEntryDto(
++        int ScanId,
++        string RoomNumber,
++        int Quantity,
++        DateTime Timestamp,
++        string? UserName,
++        bool IsOtherZone);
++
++    // Egy leltari idoszak csoportja a hely-elozmenyben
++    public record LocationHistoryPeriodDto(
++        int PeriodId,
++        string ZoneCode,
++        DateTime PeriodStartDate,
++        DateTime? PeriodEndDate,
++        string PeriodStatus,
++        List<LocationHistoryEntryDto> Scans);
++}

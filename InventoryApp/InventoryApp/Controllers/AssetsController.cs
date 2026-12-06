@@ -1,4 +1,5 @@
 ﻿using InventoryApp.Data;
+using InventoryApp.Dtos;
 using InventoryApp.Entities;
 using InventoryApp.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -93,7 +94,19 @@ namespace InventoryApp.Controllers
                         .Sum(s => (int?)s.ScannedQuantity) ?? 0,
                     HasWrongZoneScan = a.Scans.Any(s => s.InventoryPeriod.Status == "open" && s.IsOtherZone),
                     AccessoryCount = a.Accessories.Count,
-                    ResponsiblePersonName = a.ResponsiblePerson != null ? a.ResponsiblePerson.Name : null
+                    ResponsiblePersonName = a.ResponsiblePerson != null ? a.ResponsiblePerson.Name : null,
+                    LastKnownRoom = a.Scans
+                        .OrderByDescending(s => s.Timestamp)
+                        .Select(s => s.Room!.RoomNumber)
+                        .FirstOrDefault(),
+                    LastKnownZoneCode = a.Scans
+                        .OrderByDescending(s => s.Timestamp)
+                        .Select(s => s.InventoryZone!.Code)
+                        .FirstOrDefault(),
+                    LastKnownLocationAt = a.Scans
+                        .OrderByDescending(s => s.Timestamp)
+                        .Select(s => (DateTime?)s.Timestamp)
+                        .FirstOrDefault()
                 })
                 .ToListAsync();
 
@@ -130,18 +143,19 @@ namespace InventoryApp.Controllers
         // GET /api/assets/5
         // ID alapu kereses
         [HttpGet("{id:int}")]
-        public IActionResult GetById(int id)
+        public async Task<IActionResult> GetById(int id)
         {
             var asset = LoadAssetQuery().FirstOrDefault(a => a.Id == id);
 
             if (asset is null) return NotFound();
-            return Ok(ToDto(asset));
+            var (room, zoneCode, at) = await GetLastKnownLocationAsync(id);
+            return Ok(ToDto(asset, room, zoneCode, at));
         }
 
         // GET /api/assets/inventory/3038981
         // Leltarszam alapu kereses
         [HttpGet("inventory/{inventoryNumber}")]
-        public IActionResult GetByInventoryNumber(string inventoryNumber)
+        public async Task<IActionResult> GetByInventoryNumber(string inventoryNumber)
         {
             var asset = LoadAssetQuery()
                 .FirstOrDefault(a => a.Codes.Any(c =>
@@ -150,7 +164,8 @@ namespace InventoryApp.Controllers
             if (asset is null)
                 return NotFound($"No asset found with inventory number '{inventoryNumber}'.");
 
-            return Ok(ToDto(asset));
+            var (room, zoneCode, at) = await GetLastKnownLocationAsync(asset.Id);
+            return Ok(ToDto(asset, room, zoneCode, at));
         }
 
         public class StatusUpdateRequest
@@ -362,7 +377,7 @@ namespace InventoryApp.Controllers
             await _db.SaveChangesAsync();
 
             var created = await LoadAssetQuery().FirstAsync(a => a.Id == asset.Id);
-            return Ok(ToDto(created));
+            return Ok(ToDto(created));   // uj eszkoznek meg nincs beolvasasa, nincs ismert helye
         }
 
         // PUT /api/assets/5
@@ -441,7 +456,8 @@ namespace InventoryApp.Controllers
             await _db.SaveChangesAsync();
 
             var fresh = await LoadAssetQuery().FirstAsync(a => a.Id == id);
-            return Ok(ToDto(fresh));
+            var (room, zoneCode, at) = await GetLastKnownLocationAsync(id);
+            return Ok(ToDto(fresh, room, zoneCode, at));
         }
 
         // GET /api/assets/5/change-log
@@ -467,6 +483,165 @@ namespace InventoryApp.Controllers
             return Ok(log);
         }
 
+        public class AccessoryCheckRequest
+        {
+            public int PeriodId { get; set; }
+            public string Status { get; set; } = string.Empty;
+        }
+
+        private static readonly string[] ValidAccessoryStatuses = { "verified", "missing" };
+
+        // GET /api/assets/5/accessories?periodId=..
+        // Ha periodId nincs megadva, az eszkoz sajat zonajanak eppen nyitott idoszakat nezi.
+        [HttpGet("{id:int}/accessories")]
+        public async Task<IActionResult> GetAccessories(int id, [FromQuery] int? periodId)
+        {
+            var asset = await _db.Assets.FirstOrDefaultAsync(a => a.Id == id);
+            if (asset is null) return NotFound();
+
+            var accessories = await _db.Accessories
+                .Where(ac => ac.AssetId == id)
+                .ToListAsync();
+
+            // Megadott periodId hianyaban: az eszkoz sajat zonajanak nyitott idoszaka,
+            // vagy ha nincs ilyen, a legutobbi (legujabb kezdetu) idoszak.
+            var effectivePeriodId = periodId ?? await _db.InventoryPeriods
+                .Where(p => p.InventoryZoneId == asset.InventoryZoneId)
+                .OrderByDescending(p => p.Status == "open" ? 1 : 0)
+                .ThenByDescending(p => p.StartDate)
+                .Select(p => (int?)p.Id)
+                .FirstOrDefaultAsync();
+
+            var mainScanned = effectivePeriodId is not null &&
+                await _db.Scans.AnyAsync(s => s.AssetId == id && s.InventoryPeriodId == effectivePeriodId);
+
+            var accessoryIds = accessories.Select(ac => ac.Id).ToList();
+            var checks = effectivePeriodId is null
+                ? new List<AccessoryCheck>()
+                : await _db.AccessoryChecks
+                    .Where(c => accessoryIds.Contains(c.AccessoryId) && c.InventoryPeriodId == effectivePeriodId)
+                    .ToListAsync();
+
+            var result = accessories.Select(ac =>
+            {
+                var check = checks.FirstOrDefault(c => c.AccessoryId == ac.Id);
+                var status = check is not null
+                    ? check.Status
+                    : mainScanned ? "assumed" : "notScanned";
+
+                return new
+                {
+                    ac.Id,
+                    ac.Name,
+                    ac.Quantity,
+                    ac.SubNumber,
+                    Status = status,
+                    check?.CheckedAt,
+                    PeriodId = effectivePeriodId
+                };
+            }).ToList();
+
+            return Ok(result);
+        }
+
+        // PUT /api/assets/5/accessories/7/check
+        // Egy kiegeszito kozvetlen ellenorzesenek rogzitese (upsert) - admin es leltarozo,
+        // csak nyitott idoszakra.
+        [HttpPut("{id:int}/accessories/{accessoryId:int}/check")]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Leltarozo)]
+        public async Task<IActionResult> CheckAccessory(int id, int accessoryId, [FromBody] AccessoryCheckRequest req)
+        {
+            var status = req.Status?.Trim().ToLowerInvariant() ?? "";
+            if (!ValidAccessoryStatuses.Contains(status))
+                return BadRequest(new { message = $"Érvénytelen állapot: '{req.Status}'." });
+
+            var accessory = await _db.Accessories.FirstOrDefaultAsync(ac => ac.Id == accessoryId && ac.AssetId == id);
+            if (accessory is null) return NotFound();
+
+            var period = await _db.InventoryPeriods.FirstOrDefaultAsync(p => p.Id == req.PeriodId);
+            if (period is null)
+                return BadRequest(new { message = "Nincs ilyen leltári időszak." });
+            if (period.Status != "open")
+                return BadRequest(new { message = "Csak nyitott leltári időszakra rögzíthető ellenőrzés." });
+
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            int? userId = int.TryParse(userIdClaim, out var uid) ? uid : null;
+            var now = DateTime.UtcNow;
+
+            var existing = await _db.AccessoryChecks
+                .FirstOrDefaultAsync(c => c.AccessoryId == accessoryId && c.InventoryPeriodId == req.PeriodId);
+
+            if (existing is null)
+            {
+                _db.AccessoryChecks.Add(new AccessoryCheck
+                {
+                    AccessoryId = accessoryId,
+                    InventoryPeriodId = req.PeriodId,
+                    Status = status,
+                    CheckedAt = now,
+                    CheckedByUserId = userId
+                });
+            }
+            else
+            {
+                existing.Status = status;
+                existing.CheckedAt = now;
+                existing.CheckedByUserId = userId;
+            }
+
+            await _db.SaveChangesAsync();
+
+            return Ok(new { accessory.Id, Status = status, CheckedAt = now });
+        }
+
+        // GET /api/assets/5/location-history
+        // Az eszkoz beolvasasai idorendben (legujabb elol), leltari idoszakonkent csoportositva.
+        // Minden bejelentkezett szerepkornek elerheto.
+        [HttpGet("{id:int}/location-history")]
+        public async Task<IActionResult> GetLocationHistory(int id)
+        {
+            if (!await _db.Assets.AnyAsync(a => a.Id == id))
+                return NotFound();
+
+            var scans = await _db.Scans.AsNoTracking()
+                .Where(s => s.AssetId == id)
+                .OrderByDescending(s => s.Timestamp)
+                .Select(s => new
+                {
+                    s.Id,
+                    s.InventoryPeriodId,
+                    ZoneCode = s.InventoryZone!.Code,
+                    PeriodStartDate = s.InventoryPeriod!.StartDate,
+                    PeriodEndDate = s.InventoryPeriod.EndDate,
+                    PeriodStatus = s.InventoryPeriod.Status,
+                    RoomNumber = s.Room!.RoomNumber,
+                    s.ScannedQuantity,
+                    s.Timestamp,
+                    s.IsOtherZone,
+                    UserName = s.User != null
+                        ? (string.IsNullOrWhiteSpace(s.User.DisplayName) ? s.User.Username : s.User.DisplayName)
+                        : null
+                })
+                .ToListAsync();
+
+            var periods = scans
+                .GroupBy(s => new { s.InventoryPeriodId, s.ZoneCode, s.PeriodStartDate, s.PeriodEndDate, s.PeriodStatus })
+                .OrderByDescending(g => g.Key.PeriodStartDate)
+                .Select(g => new LocationHistoryPeriodDto(
+                    g.Key.InventoryPeriodId,
+                    g.Key.ZoneCode,
+                    g.Key.PeriodStartDate,
+                    g.Key.PeriodEndDate,
+                    g.Key.PeriodStatus,
+                    g.OrderByDescending(s => s.Timestamp)
+                     .Select(s => new LocationHistoryEntryDto(
+                         s.Id, s.RoomNumber, s.ScannedQuantity, s.Timestamp, s.UserName, s.IsOtherZone))
+                     .ToList()))
+                .ToList();
+
+            return Ok(periods);
+        }
+
         // --- Segedmetodusok ---
 
         private IQueryable<Asset> LoadAssetQuery() =>
@@ -478,7 +653,21 @@ namespace InventoryApp.Controllers
         .Include(a => a.Codes)
         .Include(a => a.Accessories);
 
-        private static object ToDto(Asset asset) => new
+        // Az eszkoz utolso (legujabb idobelyegu) beolvasasanak helye, zonaja es idopontja.
+        // Nincs kulon tabla, a Scan-ekbol szamolva - ha meg nem olvastak be, mindharom null.
+        private async Task<(string? Room, string? ZoneCode, DateTime? At)> GetLastKnownLocationAsync(int assetId)
+        {
+            var last = await _db.Scans.AsNoTracking()
+                .Where(s => s.AssetId == assetId)
+                .OrderByDescending(s => s.Timestamp)
+                .Select(s => new { RoomNumber = s.Room!.RoomNumber, ZoneCode = s.InventoryZone!.Code, s.Timestamp })
+                .FirstOrDefaultAsync();
+
+            return (last?.RoomNumber, last?.ZoneCode, last?.Timestamp);
+        }
+
+        private static object ToDto(
+            Asset asset, string? lastKnownRoom = null, string? lastKnownZoneCode = null, DateTime? lastKnownLocationAt = null) => new
         {
             asset.Id,
             asset.SourceId,
@@ -494,6 +683,9 @@ namespace InventoryApp.Controllers
             Type = asset.AssetType?.Name,
             Zone = asset.InventoryZone?.Code,
             ResponsiblePersonName = asset.ResponsiblePerson?.Name,
+            LastKnownRoom = lastKnownRoom,
+            LastKnownZoneCode = lastKnownZoneCode,
+            LastKnownLocationAt = lastKnownLocationAt,
             InventoryNumber = asset.Codes
                 .Where(c => c.IsPrimary)
                 .Select(c => c.CodeValue)

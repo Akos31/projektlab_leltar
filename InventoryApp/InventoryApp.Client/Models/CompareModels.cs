@@ -68,6 +68,7 @@ public class CompareItem
     public ComparePeriodState A { get; set; } = new();
     public ComparePeriodState B { get; set; } = new();
     public string ChangeType { get; set; } = string.Empty;
+    public string? AccessorySummary { get; set; }
 
     // --- Megjelenítéshez ---
 
@@ -76,6 +77,7 @@ public class CompareItem
     public Color ChangeColor => CompareCategories.ColorOf(ChangeType);
     public string AText => $"Korábbi: {A.Text}";
     public string BText => $"Későbbi: {B.Text}";
+    public bool HasAccessorySummary => !string.IsNullOrWhiteSpace(AccessorySummary);
 
     public string Meta
     {

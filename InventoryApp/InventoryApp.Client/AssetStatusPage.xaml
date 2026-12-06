@@ -26,6 +26,10 @@
                 <VerticalStackLayout Spacing="12">
                     <Label x:Name="AssetNameLabel" FontSize="18" FontFamily="OpenSansSemibold" />
                     <Label x:Name="CurrentStatusLabel" Style="{StaticResource Muted}" />
+                    <Button Text="Helytörténet" Clicked="OnLocationHistoryClicked"
+                            BackgroundColor="Transparent" BorderWidth="1"
+                            BorderColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                            TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
 
                     <VerticalStackLayout x:Name="EditPanel" Spacing="6">
                         <Label Text="ÚJ ÁLLAPOT" FontSize="12" FontFamily="OpenSansSemibold" />
@@ -51,6 +55,24 @@
 
                         <Button x:Name="SaveResponsibleButton" Text="Mentés" Clicked="OnSaveResponsibleClicked" HeightRequest="44" />
                     </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border x:Name="AccessoriesCard" Style="{StaticResource Card}" StrokeShape="RoundRectangle 12" Padding="20" IsVisible="False">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Kiegészítők" FontSize="16" FontFamily="OpenSansSemibold" />
+                    <Label Text="A legutóbbi (nyitott, vagy ha nincs, a legfrissebb) leltári időszak szerinti állapot."
+                           Style="{StaticResource Muted}" />
+                    <CollectionView x:Name="AccessoriesList">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="models:AccessoryItem">
+                                <Grid ColumnDefinitions="*,Auto" Padding="0,4">
+                                    <Label Text="{Binding Name}" FontFamily="OpenSansSemibold" />
+                                    <Label Grid.Column="1" Text="{Binding StatusText}" Style="{StaticResource Muted}" />
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
                 </VerticalStackLayout>
             </Border>
 

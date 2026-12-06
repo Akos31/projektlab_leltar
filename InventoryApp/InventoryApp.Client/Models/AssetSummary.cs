@@ -24,6 +24,16 @@ public class AssetSummary : INotifyPropertyChanged
     // A tényleges jogosultságot a szerver érvényesíti.
     public bool CanEdit { get; set; }
 
+    public string? LastKnownRoom { get; set; }
+    public string? LastKnownZoneCode { get; set; }
+    public DateTime? LastKnownLocationAt { get; set; }
+
+    public bool HasLastKnownLocation => !string.IsNullOrWhiteSpace(LastKnownRoom);
+
+    public string LastKnownLocationText => HasLastKnownLocation
+        ? $"Utoljára: {LastKnownZoneCode} / {LastKnownRoom} ({LastKnownLocationAt!.Value.ToLocalTime():yyyy.MM.dd})"
+        : string.Empty;
+
     // --- Megjelenítéshez számolt mezők (a szerver nem küldi) ---
 
     public string DisplayType => ToDisplayType(Type);

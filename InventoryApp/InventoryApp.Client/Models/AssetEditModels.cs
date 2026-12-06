@@ -29,6 +29,9 @@ public class AssetDetail
     public string? Type { get; set; }
     public string? Zone { get; set; }
     public string? ResponsiblePersonName { get; set; }
+    public string? LastKnownRoom { get; set; }
+    public string? LastKnownZoneCode { get; set; }
+    public DateTime? LastKnownLocationAt { get; set; }
     public string? InventoryNumber { get; set; }
     public List<AssetCodeItem> Codes { get; set; } = new();
 }
