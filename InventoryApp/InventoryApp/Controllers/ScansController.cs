@@ -3,6 +3,7 @@ using InventoryApp.Dtos;
 using InventoryApp.Entities;
 using InventoryApp.Hubs;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
@@ -48,7 +49,12 @@ namespace InventoryApp.Controllers
                 s.InventoryZoneId,
                 s.InventoryZone!.Code,
                 s.RoomId,
-                s.Room!.RoomNumber);
+                s.Room!.RoomNumber,
+                s.IsVoided,
+                s.InventoryPeriod!.Status == "open",
+                s.Asset.Scans
+                    .Where(x => x.InventoryPeriodId == s.InventoryPeriodId && !x.IsVoided)
+                    .Sum(x => x.ScannedQuantity) > s.Asset.ExpectedQuantity);
 
         [HttpPost]
         [Authorize(Roles = Roles.Admin + "," + Roles.Leltarozo)]
@@ -117,7 +123,7 @@ namespace InventoryApp.Controllers
 
 
             var scannedTotal = await _db.Scans
-                .Where(s => s.AssetId == asset.Id && s.InventoryPeriodId == period.Id)
+                .Where(s => s.AssetId == asset.Id && s.InventoryPeriodId == period.Id && !s.IsVoided)
                 .SumAsync(s => s.ScannedQuantity);
 
             // élő értesítés a klienseknek
@@ -133,6 +139,45 @@ namespace InventoryApp.Controllers
                 scannedTotal
             });
         }
+
+        [HttpPost("{id:int}/void")]
+        [Authorize(Roles = Roles.Admin + "," + Roles.Leltarozo)]
+        public async Task<IActionResult> Void(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] VoidScanRequest? req)
+        {
+            var scan = await _db.Scans.Include(s => s.InventoryPeriod).FirstOrDefaultAsync(s => s.Id == id);
+            if (scan == null)
+                return NotFound(new { result = "NotFound", message = "Nincs ilyen beolvasás." });
+
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            int? userId = int.TryParse(userIdClaim, out var uid) ? uid : null;
+
+            if (!User.IsInRole(Roles.Admin) && scan.UserId != userId)
+                return StatusCode(403, new { result = "Forbidden", message = "Csak a saját beolvasásodat vonhatod vissza." });
+            if (scan.IsVoided)
+                return Conflict(new { result = "AlreadyVoided", message = "Ez a beolvasás már vissza van vonva." });
+            if (scan.InventoryPeriod!.Status != "open")
+                return BadRequest(new { result = "PeriodClosed", message = "Lezárt leltári időszak beolvasása nem vonható vissza." });
+
+            var reason = req?.Reason?.Trim();
+            if (reason?.Length > 200)
+                return BadRequest(new { result = "InvalidInput", message = "Az indoklás legfeljebb 200 karakter lehet." });
+
+            scan.IsVoided = true;
+            scan.VoidedAt = DateTime.UtcNow;
+            scan.VoidedByUserId = userId;
+            scan.VoidReason = string.IsNullOrEmpty(reason) ? null : reason;
+            await _db.SaveChangesAsync();
+
+            var scannedTotal = await _db.Scans
+                .Where(s => s.AssetId == scan.AssetId && s.InventoryPeriodId == scan.InventoryPeriodId && !s.IsVoided)
+                .SumAsync(s => s.ScannedQuantity);
+
+            var item = await _db.Scans.Where(s => s.Id == scan.Id).Select(ToListItem).FirstAsync();
+            await _hub.Clients.All.SendAsync(InventoryHub.ScanVoided, item);
+
+            return Ok(new { result = "Voided", scanId = scan.Id, assetId = scan.AssetId, scannedTotal });
+        }
+
         // Az összes beolvasás, opcionális szűrőkkel (legújabb elöl)
         [HttpGet]
         public async Task<IActionResult> GetAll(
@@ -140,10 +185,12 @@ namespace InventoryApp.Controllers
             [FromQuery] int? periodId,
             [FromQuery] int? roomId,
             [FromQuery] int? assetId,
-            [FromQuery] bool? otherZone)
+            [FromQuery] bool? otherZone,
+            [FromQuery] bool includeVoided = false)
         {
             var q = _db.Scans.AsQueryable();
 
+            if (!includeVoided) q = q.Where(s => !s.IsVoided);
             if (zoneId != null) q = q.Where(s => s.InventoryZoneId == zoneId);
             if (periodId != null) q = q.Where(s => s.InventoryPeriodId == periodId);
             if (roomId != null) q = q.Where(s => s.RoomId == roomId);

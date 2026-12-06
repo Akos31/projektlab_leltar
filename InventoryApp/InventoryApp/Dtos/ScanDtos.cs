@@ -13,7 +13,12 @@
         int ZoneId,
         string Zone,
         int RoomId,
-        string Room);
+        string Room,
+        bool IsVoided,
+        bool PeriodOpen,
+        bool IsSurplus);
 
     public record PeriodChangedDto(int ZoneId, int? OpenPeriodId);
+
+    public record VoidScanRequest(string? Reason);
 }

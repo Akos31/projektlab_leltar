@@ -10,6 +10,7 @@ public class RealtimeService
     private readonly HubConnection _connection;
 
     public event EventHandler<ScanItem>? ScanCreated;
+    public event EventHandler<ScanItem>? ScanVoided;
     public event EventHandler<PeriodChangedMessage>? PeriodChanged;
     public event EventHandler? StatusChanged;
 
@@ -29,6 +30,8 @@ public class RealtimeService
 
         _connection.On<ScanItem>("ScanCreated", scan =>
             OnUi(() => ScanCreated?.Invoke(this, scan)));
+        _connection.On<ScanItem>("ScanVoided", scan =>
+            OnUi(() => ScanVoided?.Invoke(this, scan)));
         _connection.On<PeriodChangedMessage>("PeriodChanged", message =>
             OnUi(() => PeriodChanged?.Invoke(this, message)));
 

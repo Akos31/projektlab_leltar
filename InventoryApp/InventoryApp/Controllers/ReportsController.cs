@@ -34,7 +34,7 @@ namespace InventoryApp.Controllers
                     p.InventoryZone.Name,
                     p.StartDate,
                     p.EndDate,
-                    p.Scans.Count))
+                    p.Scans.Count(s => !s.IsVoided)))
                 .ToListAsync();
 
             return Ok(list);
@@ -68,7 +68,7 @@ namespace InventoryApp.Controllers
 
             // A két időszak összes beolvasása (helyiségszámmal)
             var scans = await _db.Scans.AsNoTracking()
-                .Where(s => s.InventoryPeriodId == a.Id || s.InventoryPeriodId == b.Id)
+                .Where(s => (s.InventoryPeriodId == a.Id || s.InventoryPeriodId == b.Id) && !s.IsVoided)
                 .Select(s => new
                 {
                     s.AssetId,

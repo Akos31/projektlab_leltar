@@ -39,6 +39,15 @@ public static class MauiProgram
         builder.Services.AddTransient<ComparePage>();
         builder.Services.AddTransient<ProfilePage>();
 
+#if WINDOWS
+        Microsoft.Maui.Handlers.SwitchHandler.Mapper.AppendToMapping("CompactSwitch", (handler, view) =>
+        {
+            handler.PlatformView.MinWidth = 0;
+            handler.PlatformView.OnContent = null;
+            handler.PlatformView.OffContent = null;
+        });
+#endif
+
 #if DEBUG
         builder.Logging.AddDebug();
 #endif

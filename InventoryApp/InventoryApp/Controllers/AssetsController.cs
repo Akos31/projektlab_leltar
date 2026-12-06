@@ -60,7 +60,7 @@ namespace InventoryApp.Controllers
                 query = query.Where(a => a.InventoryZone!.Code == zone);
 
             if (roomId is not null)
-                query = query.Where(a => a.Scans.Any(s => s.RoomId == roomId));
+                query = query.Where(a => a.Scans.Any(s => s.RoomId == roomId && !s.IsVoided));
 
             if (responsiblePersonId is not null)
                 query = query.Where(a => a.ResponsiblePersonId == responsiblePersonId);
@@ -89,9 +89,9 @@ namespace InventoryApp.Controllers
                         .Select(p => (int?)p.Id)
                         .FirstOrDefault(),
                                         ScannedTotal = a.Scans
-                        .Where(s => s.InventoryPeriod.Status == "open")
+                        .Where(s => s.InventoryPeriod.Status == "open" && !s.IsVoided)
                         .Sum(s => (int?)s.ScannedQuantity) ?? 0,
-                    HasWrongZoneScan = a.Scans.Any(s => s.InventoryPeriod.Status == "open" && s.IsOtherZone),
+                    HasWrongZoneScan = a.Scans.Any(s => s.InventoryPeriod.Status == "open" && s.IsOtherZone && !s.IsVoided),
                     AccessoryCount = a.Accessories.Count,
                     ResponsiblePersonName = a.ResponsiblePerson != null ? a.ResponsiblePerson.Name : null
                 })

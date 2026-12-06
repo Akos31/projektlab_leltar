@@ -22,6 +22,8 @@ public class UserSession
     public bool CanManageUsers => Role is Admin;
     public bool CanManageAssetStatus => Role is Admin;
     public bool CanManageAssetTypes => Role is Admin;
+    public bool CanVoidScan(int? scanUserId) =>
+        Role is Admin || (Role is Leltarozo && scanUserId != null && scanUserId == Current?.UserId);
 
     public string RoleDisplayName => Role switch
     {

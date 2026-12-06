@@ -312,6 +312,9 @@ namespace InventoryApp.Migrations
                     b.Property<bool>("IsOtherZone")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsVoided")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("RoomId")
                         .HasColumnType("integer");
 
@@ -322,6 +325,16 @@ namespace InventoryApp.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int?>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("VoidedByUserId")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
@@ -335,6 +348,8 @@ namespace InventoryApp.Migrations
                     b.HasIndex("RoomId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("VoidedByUserId");
 
                     b.ToTable("Scans");
                 });
@@ -504,6 +519,10 @@ namespace InventoryApp.Migrations
                         .WithMany()
                         .HasForeignKey("UserId");
 
+                    b.HasOne("InventoryApp.Entities.User", "VoidedByUser")
+                        .WithMany()
+                        .HasForeignKey("VoidedByUserId");
+
                     b.Navigation("Asset");
 
                     b.Navigation("InventoryPeriod");
@@ -513,6 +532,8 @@ namespace InventoryApp.Migrations
                     b.Navigation("Room");
 
                     b.Navigation("User");
+
+                    b.Navigation("VoidedByUser");
                 });
 
             modelBuilder.Entity("InventoryApp.Entities.User", b =>

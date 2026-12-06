@@ -10,7 +10,8 @@
         string Username,
         string DisplayName,
         string Role,
-        bool MustChangePassword = false);
+        bool MustChangePassword = false,
+        int UserId = 0);
 
     // Saját jelszó módosítása. Bejelentkezés nélkül is hívható (az ideiglenes
     // jelszó cseréjéhez), ezért a felhasználónevet és a jelenlegi jelszót is kéri.

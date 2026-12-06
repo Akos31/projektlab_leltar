@@ -276,14 +276,23 @@ public class ApiService
     public async Task<List<PeriodListItem>> GetPeriodsAsync(int zoneId)
     => await _http.GetFromJsonAsync<List<PeriodListItem>>($"api/zones/{zoneId}/periods") ?? new();
 
-    public async Task<List<ScanItem>> GetScansAsync(int? zoneId = null, int? periodId = null, bool? otherZone = null)
+    public async Task<List<ScanItem>> GetScansAsync(int? zoneId = null, int? periodId = null, bool? otherZone = null, bool includeVoided = false)
     {
         var qs = new List<string>();
         if (zoneId != null) qs.Add($"zoneId={zoneId}");
         if (periodId != null) qs.Add($"periodId={periodId}");
         if (otherZone != null) qs.Add($"otherZone={(otherZone.Value ? "true" : "false")}");
+        if (includeVoided) qs.Add("includeVoided=true");
         var url = "api/scans" + (qs.Count > 0 ? "?" + string.Join("&", qs) : "");
         return await _http.GetFromJsonAsync<List<ScanItem>>(url) ?? new();
+    }
+
+    public async Task<(VoidScanResult? Result, string? Error)> VoidScanAsync(int scanId, string? reason)
+    {
+        using var resp = await _http.PostAsJsonAsync($"api/scans/{scanId}/void", new { reason });
+        if (!resp.IsSuccessStatusCode)
+            return (null, await ReadErrorAsync(resp) ?? $"Szerverhiba ({(int)resp.StatusCode})");
+        return (await resp.Content.ReadFromJsonAsync<VoidScanResult>(), null);
     }
 
     // --- Kiértékelés: lezárt leltárak összehasonlítása ---

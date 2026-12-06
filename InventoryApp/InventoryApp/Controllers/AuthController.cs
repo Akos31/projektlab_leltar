@@ -50,13 +50,13 @@ namespace InventoryApp.Controllers
                 // Ideiglenes jelszóval nem adunk tokent: a kliensnek új jelszót kell kérnie.
                 return Ok(new LoginResponse(
                     string.Empty, default, user.Username, user.DisplayName, user.Role.ToString(),
-                    MustChangePassword: true));
+                    MustChangePassword: true, UserId: user.Id));
             }
 
             var (token, expiresAt) = _tokens.CreateToken(user);
 
             return Ok(new LoginResponse(
-                token, expiresAt, user.Username, user.DisplayName, user.Role.ToString()));
+                token, expiresAt, user.Username, user.DisplayName, user.Role.ToString(), UserId: user.Id));
         }
 
         // POST /api/auth/change-password
@@ -99,7 +99,7 @@ namespace InventoryApp.Controllers
 
             var (token, expiresAt) = _tokens.CreateToken(user);
             return Ok(new LoginResponse(
-                token, expiresAt, user.Username, user.DisplayName, user.Role.ToString()));
+                token, expiresAt, user.Username, user.DisplayName, user.Role.ToString(), UserId: user.Id));
         }
 
         // GET /api/auth/me  - a token alapján visszaadja, ki van bejelentkezve
