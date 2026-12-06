@@ -164,6 +164,39 @@ namespace InventoryApp.Controllers
 
             var empty = new ComparePeriodState(0, new List<string>(), false);
 
+            // Kiegeszitok allapota a kesobbi (B) idoszakra - csak azoknak az
+            // eszkozoknek, amelyeknek egyaltalan van kiegeszitoje.
+            var assetIds = assets.Select(x => x.Id).ToList();
+            var accessories = await _db.Accessories.AsNoTracking()
+                .Where(ac => assetIds.Contains(ac.AssetId))
+                .Select(ac => new { ac.Id, ac.AssetId })
+                .ToListAsync();
+            var accessoryIds = accessories.Select(ac => ac.Id).ToList();
+            var checksInB = await _db.AccessoryChecks.AsNoTracking()
+                .Where(c => accessoryIds.Contains(c.AccessoryId) && c.InventoryPeriodId == b.Id)
+                .ToListAsync();
+            var scannedInB = new HashSet<int>(
+                scans.Where(s => s.InventoryPeriodId == b.Id).Select(s => s.AssetId));
+
+            string? AccessorySummary(int assetId)
+            {
+                var own = accessories.Where(ac => ac.AssetId == assetId).ToList();
+                if (own.Count == 0) return null;
+
+                int verified = 0, missing = 0, assumed = 0, notScanned = 0;
+                foreach (var ac in own)
+                {
+                    var check = checksInB.FirstOrDefault(c => c.AccessoryId == ac.Id);
+                    if (check?.Status == "verified") verified++;
+                    else if (check?.Status == "missing") missing++;
+                    else if (scannedInB.Contains(assetId)) assumed++;
+                    else notScanned++;
+                }
+
+                return $"Tartozékok ({own.Count}): {verified} ellenőrizve, {missing} hiányzik, " +
+                       $"{assumed} feltételezett, {notScanned} nincs beolvasva";
+            }
+
             var items = assets
                 .Select(x =>
                 {
@@ -172,7 +205,7 @@ namespace InventoryApp.Controllers
                     return new CompareItemDto(
                         x.Id, x.SourceId, x.Name, x.InventoryNumber, x.Type, x.Status,
                         x.ExpectedQuantity, x.InventoryZoneId == zone.Id,
-                        stateA, stateB, Classify(stateA, stateB));
+                        stateA, stateB, Classify(stateA, stateB), AccessorySummary(x.Id));
                 })
                 // a legfontosabb változások elöl
                 .OrderBy(i => ChangeOrder(i.ChangeType))

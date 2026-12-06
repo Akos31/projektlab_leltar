@@ -18,6 +18,8 @@ public partial class AssetStatusPage : ContentPage
     private readonly ApiService _api;
     private readonly int _assetId;
     private readonly ObservableCollection<AssetStatusHistoryEntry> _history = new();
+    private readonly ObservableCollection<AssetChangeLogEntry> _changeLog = new();
+    private readonly ObservableCollection<AccessoryItem> _accessories = new();
     private List<ResponsiblePersonItem> _responsiblePersons = new();
     private string? _currentResponsibleName;
 
@@ -43,13 +45,60 @@ public partial class AssetStatusPage : ContentPage
             : $"Jelenlegi felelős: {responsiblePersonName}";
 
         HistoryList.ItemsSource = _history;
+        ChangeLogList.ItemsSource = _changeLog;
+        AccessoriesList.ItemsSource = _accessories;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await LoadHistoryAsync();
-        await LoadResponsiblePersonsAsync();
+        LoadingIndicator.IsRunning = true;
+        LoadingIndicator.IsVisible = true;
+        try
+        {
+            await LoadHistoryAsync();
+            await LoadResponsiblePersonsAsync();
+            await LoadChangeLogAsync();
+            await LoadAccessoriesAsync();
+        }
+        finally
+        {
+            LoadingIndicator.IsRunning = false;
+            LoadingIndicator.IsVisible = false;
+        }
+    }
+
+    private async Task LoadAccessoriesAsync()
+    {
+        try
+        {
+            var items = await _api.GetAccessoriesAsync(_assetId);
+            _accessories.Clear();
+            foreach (var item in items)
+                _accessories.Add(item);
+            AccessoriesCard.IsVisible = _accessories.Count > 0;
+        }
+        catch (Exception ex)
+        {
+            ErrorLabel.Text = $"Nem sikerült betölteni a kiegészítőket: {ex.Message}";
+            ErrorLabel.IsVisible = true;
+        }
+    }
+
+    private async Task LoadChangeLogAsync()
+    {
+        try
+        {
+            var log = await _api.GetAssetChangeLogAsync(_assetId);
+            _changeLog.Clear();
+            foreach (var entry in log)
+                _changeLog.Add(entry);
+        }
+        catch (Exception ex)
+        {
+            ErrorLabel.Text = $"Nem sikerült betölteni a módosítási naplót: {ex.Message}";
+            ErrorLabel.IsVisible = true;
+        }
     }
 
     private async Task LoadHistoryAsync()
@@ -165,5 +214,11 @@ public partial class AssetStatusPage : ContentPage
             ErrorLabel.IsVisible = true;
         }
     }
+    private async void OnLocationHistoryClicked(object sender, EventArgs e)
+    {
+        var page = new LocationHistoryPage(_api, _assetId, AssetNameLabel.Text);
+        await Navigation.PushModalAsync(page);
+    }
+
     private async void OnCloseClicked(object sender, EventArgs e) => await Navigation.PopModalAsync();
 }

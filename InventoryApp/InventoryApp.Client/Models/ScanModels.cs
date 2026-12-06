@@ -51,6 +51,7 @@
         public ScanAssetRef? Asset { get; set; }
         public int ExpectedQuantity { get; set; }
         public int ScannedTotal { get; set; }
+        public int AccessoryCount { get; set; }
     }
     public class ScanItem
     {

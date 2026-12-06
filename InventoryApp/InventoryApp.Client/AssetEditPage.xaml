@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage
+    x:Class="InventoryApp.Client.AssetEditPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:local="clr-namespace:InventoryApp.Client"
+    Title="Eszköz">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,12" Spacing="16" MaximumWidthRequest="720">
+
+            <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 12" Padding="20">
+                <VerticalStackLayout Spacing="12">
+
+                    <Label x:Name="SourceIdLabel" Style="{StaticResource Muted}" />
+
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="NÉV" Style="{StaticResource Caption}" />
+                        <Entry x:Name="NameEntry" Placeholder="Pl. Forgószék" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout x:Name="SourceIdPanel" Spacing="4">
+                        <Label Text="EGYEDI AZONOSÍTÓ (OPCIONÁLIS)" Style="{StaticResource Caption}" />
+                        <Entry x:Name="SourceIdEntry" Placeholder="Üresen hagyva automatikusan generálódik" />
+                    </VerticalStackLayout>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <VerticalStackLayout Grid.Column="0" Spacing="4">
+                            <Label Text="ESZKÖZTÍPUS" Style="{StaticResource Caption}" />
+                            <Picker x:Name="TypePicker" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="4">
+                            <Label Text="LELTÁRKÖRZET" Style="{StaticResource Caption}" />
+                            <Picker x:Name="ZonePicker" />
+                        </VerticalStackLayout>
+                    </Grid>
+
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="ELVÁRT MENNYISÉG" Style="{StaticResource Caption}" />
+                        <Entry x:Name="QuantityEntry" Keyboard="Numeric" Text="1" />
+                    </VerticalStackLayout>
+
+                    <HorizontalStackLayout Spacing="10">
+                        <Switch x:Name="ActivationSwitch" Toggled="OnActivationSwitchToggled" />
+                        <Label Text="Aktiválás dátuma megadva" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                    <DatePicker x:Name="ActivationDatePicker" IsVisible="False" />
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <VerticalStackLayout Grid.Column="0" Spacing="4">
+                            <Label Text="BESZERZÉSI ÉRTÉK (OPCIONÁLIS)" Style="{StaticResource Caption}" />
+                            <Entry x:Name="PurchaseValueEntry" Keyboard="Numeric" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="4">
+                            <Label Text="NETTÓ ÉRTÉK (OPCIONÁLIS)" Style="{StaticResource Caption}" />
+                            <Entry x:Name="NetBookValueEntry" Keyboard="Numeric" />
+                        </VerticalStackLayout>
+                    </Grid>
+
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="FELELŐS SZEMÉLY" Style="{StaticResource Caption}" />
+                        <Picker x:Name="ResponsiblePicker" />
+                        <Entry x:Name="NewResponsibleEntry" Placeholder="Vagy írj be egy új nevet" />
+                    </VerticalStackLayout>
+
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 12" Padding="20">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Kódok" FontSize="16" FontFamily="OpenSansSemibold" />
+                    <Label Text="Pontosan egy kódot jelölj elsődlegesnek - ez alapján azonosítja a rendszer az eszközt beolvasáskor."
+                           Style="{StaticResource Muted}" />
+
+                    <CollectionView x:Name="CodesList">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="local:EditableAssetCode">
+                                <Grid ColumnDefinitions="*,*,Auto,Auto" ColumnSpacing="8" Padding="0,4">
+                                    <Entry Text="{Binding CodeType}" Placeholder="Típus (pl. InventoryNumber)" />
+                                    <Entry Grid.Column="1" Text="{Binding CodeValue}" Placeholder="Érték" />
+                                    <CheckBox Grid.Column="2" IsChecked="{Binding IsPrimary}"
+                                              CheckedChanged="OnPrimaryCheckedChanged" VerticalOptions="Center" />
+                                    <Button Grid.Column="3" Text="✕" Clicked="OnRemoveCodeClicked"
+                                            BackgroundColor="Transparent"
+                                            TextColor="{AppThemeBinding Light=#991B1B, Dark=#FECACA}" />
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+
+                    <Button Text="+ Kód hozzáadása" Clicked="OnAddCodeClicked"
+                            BackgroundColor="Transparent" BorderWidth="1"
+                            BorderColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                            TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label x:Name="ErrorLabel" TextColor="#B91C1C" IsVisible="False" />
+
+            <Button x:Name="SaveButton" Text="Mentés" Clicked="OnSaveClicked" HeightRequest="44" />
+
+            <Button Text="Mégse" Clicked="OnCancelClicked"
+                    BackgroundColor="Transparent"
+                    BorderWidth="1"
+                    BorderColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                    TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

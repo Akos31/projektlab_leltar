@@ -42,4 +42,26 @@
     <SolidColorBrush x:Key="Gray600Brush" Color="{StaticResource Gray600}"/>
     <SolidColorBrush x:Key="Gray900Brush" Color="{StaticResource Gray900}"/>
     <SolidColorBrush x:Key="Gray950Brush" Color="{StaticResource Gray950}"/>
+
+    <!-- App-szintű, sötét/világos témát követő színek - a korábban oldalanként
+         ismételt hex-értékek egy helyre gyűjtve. Az értékek nem változtak,
+         csak a nevük lett közös, hogy innen lehessen később egységesen
+         módosítani a teljes app kinézetét. -->
+    <Color x:Key="AppBackgroundLight">#F3F4F6</Color>
+    <Color x:Key="AppBackgroundDark">#181818</Color>
+
+    <Color x:Key="CardBackgroundLight">White</Color>
+    <Color x:Key="CardBackgroundDark">#262626</Color>
+    <Color x:Key="CardBorderLight">#E5E7EB</Color>
+    <Color x:Key="CardBorderDark">#333333</Color>
+
+    <Color x:Key="TextPrimaryLight">#111827</Color>
+    <Color x:Key="TextPrimaryDark">#F3F4F6</Color>
+    <Color x:Key="TextMutedLight">#6B7280</Color>
+    <Color x:Key="TextMutedDark">#9CA3AF</Color>
+
+    <Color x:Key="ChipBackgroundLight">#F3F4F6</Color>
+    <Color x:Key="ChipBackgroundDark">#333333</Color>
+    <Color x:Key="ChipTextLight">#374151</Color>
+    <Color x:Key="ChipTextDark">#D1D5DB</Color>
 </ResourceDictionary>

@@ -8,52 +8,64 @@
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="12" MaximumWidthRequest="960" HorizontalOptions="Center">
 
-            <Label Text="Leltárkörzet" FontAttributes="Bold" />
-            <Picker x:Name="ZonePicker" Title="Válassz körzetet"
-                ItemDisplayBinding="{Binding Display}"
-                SelectedIndexChanged="OnZoneChanged" />
-            <Label x:Name="PeriodLabel" />
-            <HorizontalStackLayout Spacing="8">
-                <Button x:Name="OpenPeriodButton" Text="Időszak indítása"
-            IsEnabled="False" Clicked="OnOpenPeriod" />
-                <Button x:Name="ClosePeriodButton" Text="Időszak lezárása"
-            IsEnabled="False" Clicked="OnClosePeriod" />
-            </HorizontalStackLayout>
-
-            <Label Text="Helyiség" FontAttributes="Bold" />
-            <Picker x:Name="RoomPicker" Title="Válassz helyiséget"
-                ItemDisplayBinding="{Binding RoomNumber}"
-                SelectedIndexChanged="OnRoomChanged" />
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <Entry x:Name="NewRoomEntry" Placeholder="Új helyiség száma" />
-                <Button Grid.Column="1" Text="Felvesz" Clicked="OnAddRoom" />
-            </Grid>
-
-            <BoxView HeightRequest="1" Color="LightGray" />
-
-            <Label Text="Kód beolvasása" FontAttributes="Bold" />
-            <Entry x:Name="CodeEntry" Placeholder="Leltárszám / vonalkód" IsEnabled="False" Completed="OnScan" />
-
-            <HorizontalStackLayout Spacing="8">
-                <Label Text="Darabszám:" VerticalOptions="Center" />
-                <Stepper x:Name="QuantityStepper" Minimum="1" Maximum="999" Increment="1" Value="1"
-             IsEnabled="False" ValueChanged="OnQuantityChanged" />
-                <Label x:Name="QuantityLabel" Text="1" VerticalOptions="Center" WidthRequest="30" />
-
-                <Switch x:Name="SoundSwitch" Toggled="OnSoundToggled" VerticalOptions="Center" Margin="24,0,0,0" />
-                <Label Text="Hangjelzés" VerticalOptions="Center" />
-            </HorizontalStackLayout>
-
-            <Button x:Name="ScanButton" Text="Beolvasás" IsEnabled="False" Clicked="OnScan" />
-
-            <Border x:Name="ResultCard" IsVisible="False" Padding="12" StrokeThickness="0">
-                <Border.StrokeShape>
-                    <RoundRectangle CornerRadius="8" />
-                </Border.StrokeShape>
-                <Label x:Name="ResultLabel" TextColor="White" FontSize="16" />
+            <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 12" Padding="16">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Leltárkörzet" FontFamily="OpenSansSemibold" />
+                    <Picker x:Name="ZonePicker" Title="Válassz körzetet"
+                        ItemDisplayBinding="{Binding Display}"
+                        SelectedIndexChanged="OnZoneChanged" />
+                    <Label x:Name="PeriodLabel" Style="{StaticResource Muted}" />
+                    <HorizontalStackLayout Spacing="8">
+                        <Button x:Name="OpenPeriodButton" Text="Időszak indítása"
+                    IsEnabled="False" Clicked="OnOpenPeriod" />
+                        <Button x:Name="ClosePeriodButton" Text="Időszak lezárása"
+                    IsEnabled="False" Clicked="OnClosePeriod" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
             </Border>
 
-            <Label x:Name="StatusLabel" TextColor="Gray" />
+            <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 12" Padding="16">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Helyiség" FontFamily="OpenSansSemibold" />
+                    <Picker x:Name="RoomPicker" Title="Válassz helyiséget"
+                        ItemDisplayBinding="{Binding RoomNumber}"
+                        SelectedIndexChanged="OnRoomChanged" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Entry x:Name="NewRoomEntry" Placeholder="Új helyiség száma" />
+                        <Button Grid.Column="1" Text="Felvesz" Clicked="OnAddRoom" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 12" Padding="16">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Kód beolvasása" FontFamily="OpenSansSemibold" />
+                    <Entry x:Name="CodeEntry" Placeholder="Leltárszám / vonalkód" IsEnabled="False" Completed="OnScan" />
+
+                    <HorizontalStackLayout Spacing="8">
+                        <Label Text="Darabszám:" VerticalOptions="Center" />
+                        <Stepper x:Name="QuantityStepper" Minimum="1" Maximum="999" Increment="1" Value="1"
+                     IsEnabled="False" ValueChanged="OnQuantityChanged" />
+                        <Label x:Name="QuantityLabel" Text="1" VerticalOptions="Center" WidthRequest="30" />
+
+                        <Switch x:Name="SoundSwitch" Toggled="OnSoundToggled" VerticalOptions="Center" Margin="24,0,0,0" />
+                        <Label Text="Hangjelzés" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+
+                    <Button x:Name="ScanButton" Text="Beolvasás" IsEnabled="False" Clicked="OnScan" />
+
+                    <Border x:Name="ResultCard" IsVisible="False" Padding="12" StrokeThickness="0">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="8" />
+                        </Border.StrokeShape>
+                        <Label x:Name="ResultLabel" TextColor="White" FontSize="16" />
+                    </Border>
+
+                    <Button x:Name="AccessoriesButton" IsVisible="False" Clicked="OnAccessoriesClicked" />
+
+                    <Label x:Name="StatusLabel" Style="{StaticResource Muted}" />
+                </VerticalStackLayout>
+            </Border>
 
             <Label x:Name="LiveLabel" TextColor="#1565C0" FontSize="13" IsVisible="False" />
         </VerticalStackLayout>

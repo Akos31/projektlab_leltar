@@ -43,7 +43,8 @@ namespace InventoryApp.Dtos
         bool BelongsToZone,
         ComparePeriodState A,
         ComparePeriodState B,
-        string ChangeType);
+        string ChangeType,
+        string? AccessorySummary);
 
     public record CompareSummaryDto(
         int Total,

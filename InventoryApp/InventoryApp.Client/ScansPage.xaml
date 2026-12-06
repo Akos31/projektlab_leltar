@@ -29,26 +29,28 @@
             </HorizontalStackLayout>
         </FlexLayout>
 
-        <Grid Grid.Row="3" ColumnDefinitions="*,Auto">
-            <Label x:Name="CountLabel" TextColor="Gray" />
-            <Label x:Name="LiveLabel" Grid.Column="1" FontSize="12" VerticalOptions="Center" />
+        <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+            <ActivityIndicator x:Name="LoadingIndicator" WidthRequest="16" HeightRequest="16" IsRunning="False" IsVisible="False" VerticalOptions="Center" />
+            <Label Grid.Column="1" x:Name="CountLabel" Style="{StaticResource Muted}" VerticalOptions="Center" />
+            <Label Grid.Column="2" x:Name="LiveLabel" FontSize="12" VerticalOptions="Center" />
         </Grid>
 
         <CollectionView x:Name="ScanList" Grid.Row="4">
             <CollectionView.ItemsLayout>
                 <LinearItemsLayout Orientation="Vertical" ItemSpacing="16" />
             </CollectionView.ItemsLayout>
+            <CollectionView.EmptyView>
+                <Label Text="Nincs megjeleníthető beolvasás." Style="{StaticResource Muted}" HorizontalOptions="Center" Margin="0,20" />
+            </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate>
-                    <Border Padding="10" StrokeThickness="1" Stroke="LightGray" Opacity="{Binding RowOpacity}">
-                        <Border.StrokeShape>
-                            <RoundRectangle CornerRadius="8" />
-                        </Border.StrokeShape>
+                    <Border Style="{StaticResource Card}" StrokeShape="RoundRectangle 10" Padding="10"
+                            Opacity="{Binding RowOpacity}">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                             <VerticalStackLayout Spacing="4">
-                                <Label Text="{Binding Title}" FontAttributes="Bold"
+                                <Label Text="{Binding Title}" FontFamily="OpenSansSemibold"
                                        TextDecorations="{Binding TitleDecorations}" />
-                                <Label Text="{Binding Detail}" TextColor="Gray" FontSize="12" />
+                                <Label Text="{Binding Detail}" Style="{StaticResource Muted}" />
                                 <Label Text="⚠ Másik körzet eszköze" TextColor="#EF6C00"
                                        FontSize="12" IsVisible="{Binding IsOtherZone}" />
                                 <Label Text="⚠ Többlet" TextColor="#EF6C00"
